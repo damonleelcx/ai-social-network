@@ -1,0 +1,4 @@
+.scene-card { overflow: hidden; }
+.scene-wrap { position: relative; margin: -24rpx -24rpx 20rpx; }
+.scene { display: block; width: 100%; height: 340rpx; border-radius: 24rpx 24rpx 0 0; }
+.scene-wrap .ai-label { position: absolute; left: 16rpx; bottom: 16rpx; margin-top: 0; }

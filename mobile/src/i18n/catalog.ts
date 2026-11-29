@@ -736,6 +736,7 @@ export const catalog: Record<string, readonly [string, string, string, string]> 
   // Posting and browsing buddy plans outside the chat
   'Post a plan': ['发一个搭子', '계획 올리기', 'プランを投稿', 'Publicar un plan'],
   'Nearby plans': ['附近的搭子', '근처 계획', '近くのプラン', 'Planes cerca de ti'],
+  'AI-generated': ['AI 生成', 'AI 생성', 'AI 生成', 'Generado por IA'],
   'What do you want to do?': ['你想做什么？', '무엇을 하고 싶나요?', '何をしたいですか？', '¿Qué quieres hacer?'],
   'One sentence is enough. I can fill in the rest, and nothing is posted until you say so.': ['一句话就够。我来补全剩下的，你确认之前不会发布。', '한 문장이면 충분해요. 나머지는 제가 채우고, 당신이 확인하기 전에는 올라가지 않아요.', '一文で十分です。残りはわたしが埋めます。あなたが確認するまで投稿しません。', 'Con una frase basta. Yo completo el resto, y no se publica hasta que tú lo confirmes.'],
   'Your idea': ['你的想法', '내 생각', 'あなたの考え', 'Tu idea'],
