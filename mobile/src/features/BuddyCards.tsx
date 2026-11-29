@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -12,7 +13,7 @@ import { confirm, Sheet, SheetAction, showError } from '@/ui/sheet';
 import { tr } from '@/i18n';
 import { ReportSheet } from './ReportSheet';
 import { monthDay } from '@/lib/format';
-import { HeroCard, PhotoBadge } from '@/ui/HeroCard';
+import { HeroCard, PhotoBadge, sceneUri } from '@/ui/HeroCard';
 
 export const KINDS: Record<string, string> = {
   movie: 'Movie',
@@ -365,6 +366,9 @@ export function BuddyPostCard({ card }: { card: Extract<Card, { kind: 'buddy_pos
 export function NearbyPlan({ request, onChange }: { request: BuddyRequest; onChange: () => void }) {
   const [current, setCurrent] = useState(request);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setCurrent(request);
+  }, [request]);
   const person = current.person;
   if (!person) return null;
   const group = current.spots > 1;
@@ -383,8 +387,8 @@ export function NearbyPlan({ request, onChange }: { request: BuddyRequest; onCha
       setBusy(false);
     }
   };
-  return (
-    <Glass style={{ gap: space.md }}>
+  const body = (
+    <>
       <PersonRow person={person} onBlocked={onChange} />
       <Plan {...planOf(current, true)} />
       {current.offered && !group ? <T v="small" soft>{tr("{name} will see you're in, and picks who to go with.", { name: person.display_name })}</T> : null}
@@ -397,6 +401,18 @@ export function NearbyPlan({ request, onChange }: { request: BuddyRequest; onCha
         loading={busy}
         onPress={toggle}
       />
+    </>
+  );
+  if (!current.scene) return <Glass style={{ gap: space.md }}>{body}</Glass>;
+  return (
+    <Glass padded={false} style={{ overflow: 'hidden' }}>
+      <View>
+        <Image source={{ uri: sceneUri(current.scene) }} style={{ width: '100%', height: 180 }} contentFit="cover" />
+        <View style={{ position: 'absolute', left: space.md, bottom: space.md }}>
+          <PhotoBadge label={tr('AI-generated')} />
+        </View>
+      </View>
+      <View style={{ gap: space.md, padding: space.lg }}>{body}</View>
     </Glass>
   );
 }

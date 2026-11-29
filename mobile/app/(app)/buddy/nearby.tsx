@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as api from '@/api/endpoints';
@@ -18,6 +18,7 @@ export default function NearbyBuddies() {
   const [missing, setMissing] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const sceneTries = useRef(0);
 
   const load = useCallback(async () => {
     try {
@@ -32,9 +33,20 @@ export default function NearbyBuddies() {
 
   useFocusEffect(
     useCallback(() => {
+      sceneTries.current = 0;
       load();
     }, [load]),
   );
+
+  // A picture is drawn after the plan is up, so look again until it is on the card.
+  useEffect(() => {
+    if (!loaded || missing.length || !posts.some((p) => !p.scene) || sceneTries.current >= 12) return;
+    sceneTries.current += 1;
+    const timer = setTimeout(() => {
+      load();
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [loaded, missing, posts, load]);
 
   return (
     <Backdrop>

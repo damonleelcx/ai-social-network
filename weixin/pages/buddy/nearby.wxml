@@ -5,7 +5,11 @@
   </block>
   <block wx:elif="{{posts.length}}">
     <view class="soft">{{t.safety}}</view>
-    <view wx:for="{{posts}}" wx:key="id" class="card gap">
+    <view wx:for="{{posts}}" wx:key="id" class="card gap scene-card">
+      <view wx:if="{{item.sceneUrl}}" class="scene-wrap">
+        <image class="scene" src="{{item.sceneUrl}}" mode="aspectFill" data-index="{{index}}" binderror="onSceneError" />
+        <view class="ai-label">{{t.aiGenerated}}</view>
+      </view>
       <view class="row">
         <image wx:if="{{item.photo}}" class="avatar" src="{{item.photo}}" mode="aspectFill" />
         <view wx:else class="avatar"></view>
