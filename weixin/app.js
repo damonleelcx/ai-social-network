@@ -1,5 +1,6 @@
 const api = require('./lib/api');
 const live = require('./lib/live');
+const notes = require('./lib/notes');
 const settings = require('./lib/settings');
 const share = require('./lib/share');
 const voice = require('./lib/voice');
@@ -9,6 +10,7 @@ App({
     share.remember(options.query);
   },
   onShow(options) {
+    notes.clearBadge();
     share.remember(options.query);
     if (!api.getToken()) return;
     live.connect();

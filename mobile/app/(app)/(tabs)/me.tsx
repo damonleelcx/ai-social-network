@@ -9,7 +9,7 @@ import { useSession } from '@/state/session';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Group, NavRow, ToggleRow } from '@/ui/form';
-import { Backdrop, NotifyBell, Page, TabHeader, ThemeToggle } from '@/ui/layout';
+import { Backdrop, Page, TabHeader, ThemeToggle } from '@/ui/layout';
 import { PersonAvatar } from '@/ui/person';
 import { Button, Glass, Pill, T } from '@/ui/primitives';
 import { showError } from '@/ui/sheet';
@@ -87,12 +87,7 @@ export default function Me() {
     <Backdrop>
       <TabHeader
         title={tr('Me')}
-        right={
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <NotifyBell />
-            <ThemeToggle />
-          </View>
-        }
+        right={<ThemeToggle />}
       />
       <Page
         bottomInset={false}
@@ -129,7 +124,6 @@ export default function Me() {
         ) : null}
 
         <Group>
-          <NavRow icon="notifications-outline" label={tr('Notifications')} badge={live.badges.me} onPress={() => router.push('/notifications')} />
           <NavRow icon="create-outline" label={tr('Edit profile')} hint={tr('Or just tell Suki')} onPress={() => router.push('/profile/edit')} />
           <NavRow
             icon="images-outline"

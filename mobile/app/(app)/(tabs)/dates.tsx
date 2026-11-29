@@ -8,7 +8,7 @@ import { longDateTime } from '@/lib/format';
 import { dateNeedsMe, useLive, useTopic } from '@/state/live';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
-import { Backdrop, NotifyBell, TabHeader } from '@/ui/layout';
+import { Backdrop, TabHeader } from '@/ui/layout';
 import { PersonAvatar } from '@/ui/person';
 import { Button, Glass, Pill, T } from '@/ui/primitives';
 import { SukiLoading, SukiSays } from '@/ui/suki';
@@ -98,7 +98,7 @@ export default function Dates() {
 
   return (
     <Backdrop>
-      <TabHeader title={tr('Dates')} subtitle={tr('I handle the logistics. You bring the charm.')} right={<NotifyBell />} />
+      <TabHeader title={tr('Dates')} subtitle={tr('I handle the logistics. You bring the charm.')} />
       <FlatList
         data={dates}
         keyExtractor={(d) => d.id}
