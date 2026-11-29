@@ -76,7 +76,6 @@ export default function TabsLayout() {
         name="me"
         options={{
           title: tr('Me'),
-          tabBarBadge: badges.me > 0 ? badges.me : undefined,
           tabBarIcon: ({ focused, color }) => <TabIcon name={focused ? 'person' : 'person-outline'} focused={focused} color={color} />,
         }}
       />

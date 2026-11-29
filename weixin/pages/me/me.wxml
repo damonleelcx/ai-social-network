@@ -21,11 +21,6 @@
     </view>
   </block>
   <block wx:else>
-    <view class="nav-row" data-screen="notifications" bindtap="onOpen">
-      <view class="grow">{{t.notifications}}</view>
-      <view wx:if="{{unread}}" class="badge">{{unread}}</view>
-      <view class="arrow">›</view>
-    </view>
     <view class="card row">
       <image wx:if="{{photos.length}}" class="me-photo" src="{{mainPhoto}}" mode="aspectFill" />
       <suki-avatar wx:else mood="pouty" size="144" ring="6" />

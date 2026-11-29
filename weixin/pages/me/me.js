@@ -1,5 +1,4 @@
 const api = require('../../lib/api');
-const notes = require('../../lib/notes');
 const live = require('../../lib/live');
 const i18n = require('../../lib/i18n');
 const { time, showError, confirm } = require('../../lib/format');
@@ -28,7 +27,6 @@ const COPY = {
   noBuying: "Credits can't be bought here right now. You can still use any you already have.",
   buyNotice: pay.NOTICE,
   more: 'More',
-  notifications: 'Notifications',
   settings: 'Settings',
   app: 'App',
   sukiSettings: "Suki's settings",
@@ -48,7 +46,6 @@ const COPY = {
 const REASON = { purchase: 'Bought credits', turn: 'Message to Suki', referral: 'A friend joined', invited: 'Joined through a friend', checkin: 'Daily check-in', refund: "Refund: Suki couldn't answer", grant: 'Added by Suki' };
 const SCREENS = {
   edit: '/pages/profile/edit/edit',
-  notifications: '/pages/notifications/notifications',
   app: '/pages/settings/app/app',
   suki: '/pages/settings/suki/suki',
   memory: '/pages/settings/memory/memory',
@@ -57,10 +54,10 @@ const SCREENS = {
 };
 
 Page({
-  data: { t: i18n.strings(COPY), guest: false, user: {}, displayName: '', canPause: false, paused: false, pausing: false, photos: [], mainPhoto: '', invite: null, joinedText: '', checkin: null, checkinText: '', checking: false, credits: null, balanceText: '', creditsText: '', usage: [], packs: [], buying: false, unread: 0 },
+  data: { t: i18n.strings(COPY), guest: false, user: {}, displayName: '', canPause: false, paused: false, pausing: false, photos: [], mainPhoto: '', invite: null, joinedText: '', checkin: null, checkinText: '', checking: false, credits: null, balanceText: '', creditsText: '', usage: [], packs: [], buying: false },
   onLoad() {
     this.off = live.on((topic) => {
-      if (topic === 'credits' || topic === 'photos' || topic === 'notification' || topic === 'reconnect') this.load();
+      if (topic === 'credits' || topic === 'photos' || topic === 'reconnect') this.load();
     });
   },
   onUnload() {
@@ -71,8 +68,7 @@ Page({
     i18n.tabs();
     const guest = !api.getToken();
     this.setData({ guest });
-    if (guest) notes.badge(0);
-    else this.load();
+    if (!guest) this.load();
   },
   onSignIn() {
     wx.navigateTo({ url: '/pages/login/login' });
@@ -107,7 +103,7 @@ Page({
   async load() {
     if (!api.getToken()) return;
     try {
-      const [me, photos, credits, usage, notifications] = await Promise.all([api.auth.me(), api.photos.list(), api.credits.status(), api.credits.usage(), api.notifications.list()]);
+      const [me, photos, credits, usage] = await Promise.all([api.auth.me(), api.photos.list(), api.credits.status(), api.credits.usage()]);
       const profile = me.profile || {};
       this.setData({
         user: me.user,
@@ -121,9 +117,7 @@ Page({
           : t('Each message to Suki uses {n} credit. Chatting with your matches is free, and so is anything about your safety or your account.', { n: credits.cost_per_message }),
         packs: pay.packs(),
         usage: usage.slice(0, 20).map((u) => ({ delta: u.delta, text: REASON[u.reason] ? t(REASON[u.reason]) : u.reason, when: time(u.created_at) })),
-        unread: notifications.filter((n) => !n.read).length,
       });
-      notes.badge(notifications.filter((n) => !n.read).length);
       this.loadCheckIn();
       const invite = await share.prepare();
       this.setData({ invite, joinedText: invite ? t('Friends who joined: {count}', { count: invite.joined || 0 }) : '' });

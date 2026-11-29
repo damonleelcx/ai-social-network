@@ -111,7 +111,7 @@ export function ScreenHeader({
   );
 }
 
-/** The unread bell, on every tab so notifications aren't only a row on Me. */
+/** The unread bell on the Suki chat. */
 export function NotifyBell() {
   const { badges } = useLive();
   const count = badges.me;
