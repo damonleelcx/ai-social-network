@@ -7,11 +7,11 @@
     <suki-says wx:if="{{!loaded}}" face="thinking" size="144" dots body="{{t.loading}}" />
     <suki-says wx:elif="{{gone}}" face="pouty" size="144" body="{{t.gone}}" />
     <block wx:for="{{messages}}" wx:key="seq">
-      <view wx:if="{{item.role !== 'text'}}" class="note">{{item.line}}</view>
-      <view wx:elif="{{item.sender_id === me}}" class="bubble-row mine">
+      <view wx:if="{{item.role !== 'text'}}" id="m{{item.seq}}" class="note {{spotSeq === item.seq ? 'spot' : ''}}">{{item.line}}</view>
+      <view wx:elif="{{item.sender_id === me}}" id="m{{item.seq}}" class="bubble-row mine {{spotSeq === item.seq ? 'spot' : ''}}">
         <view class="bubble">{{item.body}}</view>
       </view>
-      <view wx:else class="bubble-row">
+      <view wx:else id="m{{item.seq}}" class="bubble-row {{spotSeq === item.seq ? 'spot' : ''}}">
         <view>
           <view class="who">{{item.meta.name}}</view>
           <view class="bubble">{{item.body}}</view>

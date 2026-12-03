@@ -277,11 +277,16 @@ func (s *Service) tellNearby(ctx context.Context, userID, requestID, cityKey str
 			line = "{name} is getting a group together for {plan}: {when}."
 		}
 		body := i18n.T(lang, line, "name", p.DisplayName, "plan", i18n.T(lang, buddyKindNames[in.Kind]), "when", in.When)
-		if err := s.PostFromSuki(ctx, id, body, "playful", []map[string]any{{"kind": "buddy_request", "request_id": requestID}}, "buddy:"+requestID+":"+id); err != nil {
+		msg, err := s.postSuki(ctx, id, body, "playful", []map[string]any{{"kind": "buddy_request", "request_id": requestID}}, "buddy:"+requestID+":"+id)
+		if err != nil {
 			slog.Error("buddy announce", "err", err)
 		}
+		data := map[string]any{"screen": "agent", "spot": "latest"}
+		if msg != nil {
+			data["seq"] = msg.Seq
+		}
 		if err := notify.Send(ctx, s.Pool, id, "buddy", "Someone nearby wants company", body,
-			map[string]any{"screen": "agent"}, "buddy:"+requestID+":"+id); err != nil {
+			data, "buddy:"+requestID+":"+id); err != nil {
 			slog.Error("buddy notify", "err", err)
 		}
 	}
@@ -521,11 +526,16 @@ func (s *Service) OfferBuddy(ctx context.Context, requestID, userID string) erro
 	}
 	lang := s.Lang(ctx, owner)
 	body := i18n.T(lang, "{name} wants to join you for {plan}.", "name", name, "plan", i18n.T(lang, buddyKindNames[kind]))
-	if err := s.PostFromSuki(ctx, owner, body, "happy", []map[string]any{{"kind": "buddy_offer", "request_id": requestID, "user_id": userID}}, "buddy-offer:"+requestID+":"+userID); err != nil {
+	msg, err := s.postSuki(ctx, owner, body, "happy", []map[string]any{{"kind": "buddy_offer", "request_id": requestID, "user_id": userID}}, "buddy-offer:"+requestID+":"+userID)
+	if err != nil {
 		slog.Error("buddy offer announce", "err", err)
 	}
+	data := map[string]any{"screen": "agent", "spot": "latest"}
+	if msg != nil {
+		data["seq"] = msg.Seq
+	}
 	if err := notify.Send(ctx, s.Pool, owner, "buddy_offer", "Someone's in", body,
-		map[string]any{"screen": "agent"}, "buddy-offer:"+requestID+":"+userID); err != nil {
+		data, "buddy-offer:"+requestID+":"+userID); err != nil {
 		slog.Error("buddy offer notify", "err", err)
 	}
 	s.notifyUser(ctx, owner, "buddies")
@@ -632,7 +642,7 @@ func (s *Service) PickBuddy(ctx context.Context, requestID, ownerID, pickedID st
 			slog.Error("buddy announce", "err", err)
 		}
 		if err := notify.Send(ctx, s.Pool, x[0], "match", "You've got company", i18n.T(lang, "You and {name} are on for {plan}!", "name", name, "plan", plan),
-			map[string]any{"screen": "chat", "id": matchID}, "buddy-match:"+requestID+":"+x[0]); err != nil {
+			map[string]any{"screen": "chat", "id": matchID, "spot": "match"}, "buddy-match:"+requestID+":"+x[0]); err != nil {
 			slog.Error("buddy notify", "err", err)
 		}
 		s.notifyUser(ctx, x[0], "matches")

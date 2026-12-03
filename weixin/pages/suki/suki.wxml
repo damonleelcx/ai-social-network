@@ -34,11 +34,11 @@
     <suki-says wx:elif="{{!loaded}}" face="thinking" size="144" dots body="{{t.loading}}" />
     <suki-says wx:elif="{{!messages.length && !thinking}}" face="chibi" size="296" title="{{t.hi}}" body="{{t.hiBody}}" />
     <block wx:for="{{messages}}" wx:key="seq">
-      <view wx:if="{{item.role === 'event'}}" class="note">{{item.body}}</view>
-      <view wx:elif="{{item.role === 'user'}}" class="bubble-row mine">
+      <view wx:if="{{item.role === 'event'}}" id="m{{item.seq}}" class="note {{spotSeq === item.seq ? 'spot' : ''}}">{{item.body}}</view>
+      <view wx:elif="{{item.role === 'user'}}" id="m{{item.seq}}" class="bubble-row mine {{spotSeq === item.seq ? 'spot' : ''}}">
         <view class="bubble">{{item.body}}</view>
       </view>
-      <view wx:else class="suki-row">
+      <view wx:else id="m{{item.seq}}" class="suki-row {{spotSeq === item.seq ? 'spot' : ''}}">
         <suki-avatar class="suki-face" mood="{{item.mood}}" mood-avatar="{{moodAvatar}}" size="84" />
         <view class="suki-col">
           <view wx:if="{{item.body}}" class="bubble suki-bubble">{{item.body}}<view class="ai-label">{{t.aiGenerated}}</view></view>
@@ -47,7 +47,7 @@
         </view>
       </view>
     </block>
-    <view wx:if="{{thinking}}" class="suki-row suki-typing">
+    <view wx:if="{{thinking}}" id="thinking" class="suki-row suki-typing {{spotKind === 'thinking' ? 'spot' : ''}}">
       <suki-avatar mood="thinking" mood-avatar="{{moodAvatar}}" size="84" />
       <view class="bubble typing-bubble"><view class="dot"></view><view class="dot d2"></view><view class="dot d3"></view></view>
     </view>

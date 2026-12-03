@@ -8,6 +8,7 @@ import type { BuddyRequest, GroupMessage } from '@/api/types';
 import { ChatInput } from '@/features/ChatInput';
 import { KINDS, groupLine, PersonRow, Plan, planOf } from '@/features/BuddyCards';
 import { shortTime, uuid } from '@/lib/format';
+import { Mark, messageTarget, one, seqOf, useSpot } from '@/lib/spot';
 import { useForeground, useTopic } from '@/state/live';
 import { useSession } from '@/state/session';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -86,7 +87,9 @@ function Bubble({ msg, mine, photo }: { msg: GroupMessage; mine: boolean; photo?
 /** A group plan's chat. Suki's card opens it; everyone in the plan is here. */
 export default function GroupScreen() {
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string; seq?: string; spot?: string; from?: string }>();
+  const id = one(params.id);
+  const list = useRef<FlatList<GroupMessage>>(null);
   const { user } = useSession();
   const [request, setRequest] = useState<BuddyRequest | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
@@ -172,6 +175,20 @@ export default function GroupScreen() {
     }
   };
 
+  const fromNote = one(params.from) === 'note';
+  const askedKind = one(params.spot) || (fromNote ? 'last' : '');
+  const target = messageTarget(messages, seqOf(params.seq), askedKind);
+  const lit = useSpot(loaded && target > 0);
+  const scrolled = useRef(false);
+  const shown = useMemo(() => [...messages].reverse(), [messages]);
+  useEffect(() => {
+    if (!lit || !target || scrolled.current) return;
+    const index = shown.findIndex((m) => m.seq === target);
+    if (index < 0) return;
+    scrolled.current = true;
+    requestAnimationFrame(() => list.current?.scrollToIndex({ index, viewPosition: 0.45, animated: true }));
+  }, [lit, shown, target]);
+
   const back = () => (router.canGoBack() ? router.back() : router.replace('/suki'));
 
   if (gone) {
@@ -213,20 +230,26 @@ export default function GroupScreen() {
           </View>
         ) : (
           <FlatList
+            ref={list}
             inverted
-            data={[...messages].reverse()}
+            data={shown}
             keyExtractor={(m) => String(m.seq)}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
+            onScrollToIndexFailed={({ index }) => {
+              setTimeout(() => list.current?.scrollToIndex({ index, animated: true, viewPosition: 0.45 }), 50);
+            }}
             contentContainerStyle={{ padding: space.lg, gap: space.md, flexGrow: 1 }}
             ListFooterComponent={request ? <Glass style={{ marginBottom: space.md }}><Plan {...planOf(request, true)} /></Glass> : undefined}
-            renderItem={({ item }) =>
-              item.role === 'text' ? (
-                <Bubble msg={item} mine={item.sender_id === user?.id} photo={item.sender_id ? photoOf.get(item.sender_id) : undefined} />
-              ) : (
-                <T v="caption" faint center style={{ paddingHorizontal: space.xl }}>{eventLine(item)}</T>
-              )
-            }
+            renderItem={({ item }) => {
+              const body =
+                item.role === 'text' ? (
+                  <Bubble msg={item} mine={item.sender_id === user?.id} photo={item.sender_id ? photoOf.get(item.sender_id) : undefined} />
+                ) : (
+                  <T v="caption" faint center style={{ paddingHorizontal: space.xl }}>{eventLine(item)}</T>
+                );
+              return <Mark on={lit && item.seq === target}>{body}</Mark>;
+            }}
           />
         )}
         <View style={{ paddingHorizontal: space.md, paddingBottom: insets.bottom + space.sm, gap: space.sm }}>

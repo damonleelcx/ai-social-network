@@ -89,7 +89,7 @@ func dateTimers(ctx context.Context) error {
 	now := time.Now()
 	for _, x := range list {
 		people := []string{x.a, x.b}
-		data := map[string]any{"screen": "date", "id": x.id}
+		data := map[string]any{"screen": "date", "id": x.id, "spot": "plan"}
 		if !x.r24 && x.at.After(now) {
 			for _, u := range people {
 				if err := notify.Send(ctx, d.Pool, u, "reminder", "Your date is tomorrow", "Tell a friend your plans, and have fun.", data, fmt.Sprintf("remind24:%s:%d:%s", x.id, x.at.Unix(), u)); err != nil {
@@ -147,7 +147,7 @@ func OpenDebriefs(ctx context.Context, dateID string) error {
 		if err := EnqueueSystemTurn(ctx, p[0], "debrief_start", "Their date just happened. Ask them, warmly and in one short question, how it went. Don't ask for a rating. Offer quick replies such as Loved it, It was okay, Not for me.", "debrief:"+dateID+":"+p[0]); err != nil {
 			return err
 		}
-		if err := notify.Send(ctx, d.Pool, p[0], "debrief", "How did it go?", "Suki would love to hear about it.", map[string]any{"screen": "agent"}, "debrief:"+dateID+":"+p[0]); err != nil {
+		if err := notify.Send(ctx, d.Pool, p[0], "debrief", "How did it go?", "Suki would love to hear about it.", map[string]any{"screen": "agent", "spot": "latest"}, "debrief:"+dateID+":"+p[0]); err != nil {
 			return err
 		}
 	}
@@ -298,7 +298,7 @@ func suggestions(ctx context.Context) error {
 		if err := EnqueueSystemTurn(ctx, id, agent.SuggestIntent, "Come up with something for them to do today.", key); err != nil {
 			return err
 		}
-		if err := notify.Send(ctx, d.Pool, id, "hint", "Suki has an idea", "Something you could do today.", map[string]any{"screen": "agent"}, key); err != nil {
+		if err := notify.Send(ctx, d.Pool, id, "hint", "Suki has an idea", "Something you could do today.", map[string]any{"screen": "agent", "spot": "latest"}, key); err != nil {
 			return err
 		}
 	}

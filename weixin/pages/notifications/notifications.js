@@ -1,6 +1,7 @@
 const api = require('../../lib/api');
 const live = require('../../lib/live');
 const i18n = require('../../lib/i18n');
+const spot = require('../../lib/spot');
 const { time, showError } = require('../../lib/format');
 
 const COPY = {
@@ -44,10 +45,17 @@ Page({
     }
   },
   onOpen(e) {
-    const { screen, id } = e.currentTarget.dataset;
-    if (screen === 'agent') wx.switchTab({ url: '/pages/suki/suki' });
-    else if (screen === 'proposal' && id) wx.navigateTo({ url: '/pages/person/person?proposal=' + id });
-    else if (screen === 'chat' && id) wx.navigateTo({ url: '/pages/chat/chat?id=' + id });
-    else if (screen === 'date' && id) wx.navigateTo({ url: '/pages/date/date?id=' + id });
+    const { screen, id, seq, spot: mark } = e.currentTarget.dataset;
+    const q = ['from=note'];
+    if (seq) q.push('seq=' + seq);
+    if (mark) q.push('spot=' + mark);
+    const tail = q.join('&');
+    if (screen === 'agent') {
+      spot.arm({ seq, spot: mark || 'latest' });
+      wx.switchTab({ url: '/pages/suki/suki' });
+    } else if (screen === 'proposal' && id) wx.navigateTo({ url: '/pages/person/person?proposal=' + id + '&' + tail });
+    else if (screen === 'chat' && id) wx.navigateTo({ url: '/pages/chat/chat?id=' + id + '&' + tail });
+    else if (screen === 'date' && id) wx.navigateTo({ url: '/pages/date/date?id=' + id + '&' + tail });
+    else if (screen === 'group' && id) wx.navigateTo({ url: '/pages/group/group?id=' + id + '&' + tail });
   },
 });

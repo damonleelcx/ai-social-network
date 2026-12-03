@@ -41,6 +41,8 @@ module.exports = async (l) => {
     const c = await l.page();
     const wanted = { chat: 'pages/chat/chat', proposal: 'pages/person/person', date: 'pages/date/date' }[target.data.screen];
     l.check(c.path === wanted, `tapping a ${target.data.screen} notification opens it`, c.path);
+    const marked = await l.waitData(c, (x) => x.spotSeq || x.spot || x.spotKind, 'the notification marks its message or event', 8000);
+    l.check(!!(marked.spotSeq || marked.spot || marked.spotKind), 'the message or event the notification is for is marked', JSON.stringify({ spotSeq: marked.spotSeq, spot: marked.spot, spotKind: marked.spotKind }));
     await l.sleep(600);
     await l.shot('notification-target');
     await l.goto('/pages/me/me');

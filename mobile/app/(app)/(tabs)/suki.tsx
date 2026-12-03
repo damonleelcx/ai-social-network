@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, FlatList, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { ChatInput } from '@/features/ChatInput';
 import { SpeakerButton } from '@/features/SpeakerButton';
 import { SukiCard } from '@/features/SukiCards';
 import { shortTime } from '@/lib/format';
+import { Mark, messageTarget, one, seqOf, useSpot } from '@/lib/spot';
 import { useVoice, voice } from '@/lib/voice';
 import { useLive, useSukiStreams, type PendingMessage } from '@/state/live';
 import { useSession } from '@/state/session';
@@ -262,6 +263,22 @@ export default function SukiChat() {
     return out;
   }, [sukiMessages, sukiPending]);
 
+  const note = useLocalSearchParams<{ seq?: string; spot?: string; from?: string }>();
+  const fromNote = one(note.from) === 'note';
+  const askedKind = one(note.spot) || (fromNote ? 'latest' : '');
+  const askedSeq = seqOf(note.seq);
+  // A new line from Suki is still on its way. Don't mark an older one.
+  const target = askedKind === 'latest' && !askedSeq && typing ? 0 : messageTarget(sukiMessages, askedSeq, askedKind);
+  const lit = useSpot(live.loaded.suki && (target > 0 || (askedKind === 'latest' && typing && !target)));
+  const scrolled = useRef(false);
+  useEffect(() => {
+    if (!lit || !target || scrolled.current) return;
+    const index = rows.findIndex((r) => r.type === 'msg' && r.msg.seq === target);
+    if (index < 0) return;
+    scrolled.current = true;
+    requestAnimationFrame(() => list.current?.scrollToIndex({ index, viewPosition: 0.45, animated: true }));
+  }, [lit, rows, target]);
+
   const replies = !typing && !sukiPending.length && last?.role === 'assistant' ? (last.meta?.replies ?? []) : [];
 
   const send = (value: string) => {
@@ -305,8 +322,15 @@ export default function SukiChat() {
             keyExtractor={(r) => r.key}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
+            onScrollToIndexFailed={({ index }) => {
+              setTimeout(() => list.current?.scrollToIndex({ index, animated: true, viewPosition: 0.45 }), 50);
+            }}
             contentContainerStyle={{ padding: space.lg, gap: space.md, flexGrow: 1 }}
-            ListHeaderComponent={<SukiInProgress typing={typing} moodAvatar={moodAvatar} />}
+            ListHeaderComponent={
+              <Mark on={lit && !target}>
+                <SukiInProgress typing={typing} moodAvatar={moodAvatar} />
+              </Mark>
+            }
             ListEmptyComponent={
               <View style={{ flex: 1, justifyContent: 'center' }}>
                 <SukiSays
@@ -334,9 +358,8 @@ export default function SukiChat() {
                 );
               }
               const m = item.msg;
-              if (m.role === 'user') return <MyBubble text={m.body} time={shortTime(m.created_at)} />;
-              if (m.role === 'event') return <EventNote text={m.body} />;
-              return <SukiBubble msg={m} moodAvatar={moodAvatar} speaker={showSpeaker} />;
+              const body = m.role === 'user' ? <MyBubble text={m.body} time={shortTime(m.created_at)} /> : m.role === 'event' ? <EventNote text={m.body} /> : <SukiBubble msg={m} moodAvatar={moodAvatar} speaker={showSpeaker} />;
+              return <Mark on={lit && m.seq === target}>{body}</Mark>;
             }}
           />
         )}

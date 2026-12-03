@@ -87,20 +87,27 @@ func ConversationID(ctx context.Context, pool *pgxpool.Pool, userID string) (str
 
 // PostFromSuki writes a fixed message from Suki into someone's conversation.
 func (s *Service) PostFromSuki(ctx context.Context, userID, body, mood string, cards []map[string]any, key string) error {
+	_, err := s.postSuki(ctx, userID, body, mood, cards, key)
+	return err
+}
+
+// postSuki is PostFromSuki, and returns the stored message so a notification can point at it.
+func (s *Service) postSuki(ctx context.Context, userID, body, mood string, cards []map[string]any, key string) (*chatstore.Message, error) {
 	conv, err := ConversationID(ctx, s.Pool, userID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	body = i18n.T(s.Lang(ctx, userID), body)
 	meta := map[string]any{"mood": mood}
 	if len(cards) > 0 {
 		meta["cards"] = cards
 	}
-	if _, _, err := s.Chats.AddAgent(ctx, conv, "assistant", body, meta, key); err != nil {
-		return err
+	m, _, err := s.Chats.AddAgent(ctx, conv, "assistant", body, meta, key)
+	if err != nil {
+		return nil, err
 	}
 	s.notifyUser(ctx, userID, "agent")
-	return nil
+	return m, nil
 }
 
 // ── Proposals ───────────────────────────────────────────────────────────────
@@ -170,7 +177,7 @@ func (s *Service) Announce(ctx context.Context, proposalID string) error {
 			return err
 		}
 		if err := notify.Send(ctx, s.Pool, x.user, "proposal", "Suki found someone for you", "Take a look when you have a moment.",
-			map[string]any{"screen": "proposal", "id": proposalID}, "proposal:"+proposalID+":"+x.user); err != nil {
+			map[string]any{"screen": "proposal", "id": proposalID, "spot": "pitch"}, "proposal:"+proposalID+":"+x.user); err != nil {
 			return err
 		}
 		s.notifyUser(ctx, x.user, "proposals")
@@ -364,7 +371,7 @@ func (s *Service) onMatch(ctx context.Context, matchID, a, b string) {
 			slog.Error("match announce", "err", err)
 		}
 		if err := notify.Send(ctx, s.Pool, x[0], "match", "It's a match!", i18n.T(lang, "You and {name} both said yes.", "name", name),
-			map[string]any{"screen": "chat", "id": matchID}, "match:"+matchID+":"+x[0]); err != nil {
+			map[string]any{"screen": "chat", "id": matchID, "spot": "match"}, "match:"+matchID+":"+x[0]); err != nil {
 			slog.Error("match notify", "err", err)
 		}
 		if s.Hooks.Coach != nil {
@@ -458,7 +465,9 @@ func (s *Service) matchFor(ctx context.Context, id, userID string) (*Match, erro
 	return &m, nil
 }
 
-func (s *Service) MatchFor(ctx context.Context, id, userID string) (*Match, error) { return s.matchFor(ctx, id, userID) }
+func (s *Service) MatchFor(ctx context.Context, id, userID string) (*Match, error) {
+	return s.matchFor(ctx, id, userID)
+}
 
 func (s *Service) Matches(ctx context.Context, userID string) ([]*Match, error) {
 	rows, err := s.Pool.Query(ctx, `SELECT id FROM matches WHERE (user_a=$1 OR user_b=$1) AND status='active'
@@ -602,7 +611,7 @@ func (s *Service) SendMessage(ctx context.Context, matchID, userID, body, client
 		s.learn(ctx, userID, other, "replied", "replied:"+matchID+":"+userID)
 	}
 	_ = notify.Send(ctx, s.Pool, other, "message", "New message", "You have a new message.",
-		map[string]any{"screen": "chat", "id": matchID}, fmt.Sprintf("msg:%s:%d", matchID, m.Seq))
+		map[string]any{"screen": "chat", "id": matchID, "seq": m.Seq}, fmt.Sprintf("msg:%s:%d", matchID, m.Seq))
 	s.notifyUser(ctx, other, "chat:"+matchID)
 	s.notifyUser(ctx, userID, "chat:"+matchID)
 	if count == 1 {

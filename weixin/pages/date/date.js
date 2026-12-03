@@ -1,6 +1,7 @@
 const api = require('../../lib/api');
 const live = require('../../lib/live');
 const i18n = require('../../lib/i18n');
+const spot = require('../../lib/spot');
 const { time, pad, showError, confirm } = require('../../lib/format');
 
 const { t } = i18n;
@@ -34,9 +35,10 @@ const COPY = {
 };
 
 Page({
-  data: { t: i18n.strings(COPY), id: '', date: null, day: '', clock: '', today: '', proposedText: '', scheduledText: '', heading: '', askHow: '', error: '', otherSuggested: '', waiting: '' },
+  data: { t: i18n.strings(COPY), id: '', date: null, day: '', clock: '', today: '', proposedText: '', scheduledText: '', heading: '', askHow: '', error: '', otherSuggested: '', waiting: '', spot: '' },
   onLoad(q) {
     const n = new Date();
+    this.mark = spot.fromQuery(q);
     this.setData({ id: q.id, today: `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}` });
     this.off = live.on((topic) => {
       if (topic === 'dates' || topic === 'reconnect') this.load();
@@ -45,13 +47,14 @@ Page({
   },
   onUnload() {
     if (this.off) this.off();
+    if (this.mark) clearTimeout(this.mark.timer);
   },
   onShow() {
     i18n.apply(this, COPY, 'Date plan');
   },
   show(date) {
     const name = date.person.display_name;
-    this.setData({
+    const change = {
       date,
       proposedText: time(date.proposed_at),
       scheduledText: time(date.scheduled_at),
@@ -59,7 +62,31 @@ Page({
       askHow: t('How did it go with {name}?', { name }),
       otherSuggested: t('{name} suggested', { name }),
       waiting: t('Waiting for {name} to say yes.', { name }),
-    });
+    };
+    const where = this.dateSpot(date);
+    if (where) {
+      change.spot = where;
+      if (!this.mark.timer) {
+        this.mark.timer = setTimeout(() => {
+          this.mark.done = true;
+          this.setData({ spot: '' });
+        }, spot.HOLD_MS);
+      }
+    }
+    this.setData(change);
+    if (where) wx.nextTick(() => wx.pageScrollTo({ selector: '#' + where, duration: 300 }));
+  },
+  // The part of this plan the notification is about, or the part that's on screen now.
+  dateSpot(date) {
+    if (!this.mark || this.mark.done || !this.mark.kind) return '';
+    const asked = this.mark.kind === 'last' ? '' : this.mark.kind;
+    if (asked === 'venues' && date.status === 'voting') return 'venues';
+    if (asked === 'time' && date.status === 'scheduling') return 'time';
+    if ((asked === 'confirmed' || asked === 'plan') && date.status === 'confirmed') return 'confirmed';
+    if (date.status === 'voting') return 'venues';
+    if (date.status === 'scheduling') return 'time';
+    if (date.status === 'confirmed') return 'confirmed';
+    return 'status';
   },
   async load() {
     try {

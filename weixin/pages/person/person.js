@@ -3,6 +3,7 @@ const api = require('../../lib/api');
 const live = require('../../lib/live');
 const i18n = require('../../lib/i18n');
 const person = require('../../lib/person');
+const spot = require('../../lib/spot');
 const { showError, confirm } = require('../../lib/format');
 
 const { t } = i18n;
@@ -32,9 +33,10 @@ function inLanguage(who, words) {
 }
 
 Page({
-  data: { t: i18n.strings(COPY), translated: false, original: false, person: null, proposal: null, photos: [], line: '', details: [], open: false, waiting: '', chatLabel: '', chatId: '', busy: '', error: '' },
+  data: { t: i18n.strings(COPY), translated: false, original: false, person: null, proposal: null, photos: [], line: '', details: [], open: false, waiting: '', chatLabel: '', chatId: '', busy: '', error: '', spot: '' },
   onLoad(q) {
     this.q = q;
+    this.mark = spot.fromQuery(q);
     this.off = live.on((topic) => {
       if (topic === 'proposals' || topic === 'reconnect') this.load();
     });
@@ -42,6 +44,7 @@ Page({
   },
   onUnload() {
     if (this.off) this.off();
+    if (this.mark) clearTimeout(this.mark.timer);
   },
   onShow() {
     i18n.apply(this, COPY, 'View profile');
@@ -74,6 +77,13 @@ Page({
       if (!who) return;
       const name = who.display_name;
       const chatId = proposal ? proposal.match_id : '';
+      const where = this.mark && !this.mark.done && this.mark.kind && proposal ? 'pitch' : '';
+      if (where && !this.mark.timer) {
+        this.mark.timer = setTimeout(() => {
+          this.mark.done = true;
+          this.setData({ spot: '' });
+        }, spot.HOLD_MS);
+      }
       this.setData({
         person: who,
         proposal,
@@ -84,7 +94,9 @@ Page({
         chatId: chatId || '',
         chatLabel: t('Chat with {name}', { name }),
         error: '',
+        spot: where,
       });
+      if (where) wx.nextTick(() => wx.pageScrollTo({ selector: proposal.pitch ? '#pitch' : '#who', duration: 300 }));
       wx.setNavigationBarTitle({ title: name });
       this.showPhotos(who.photo_ids || []);
       this.translate(who);

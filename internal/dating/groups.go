@@ -154,7 +154,8 @@ func (s *Service) joinGroup(ctx context.Context, requestID, userID string) error
 		return err
 	}
 	key := fmt.Sprintf("%s:%d", userID, joinedAt.UnixNano())
-	if _, _, err := s.Chats.AddChat(ctx, GroupThread(requestID), "", "system", name+" joined.", map[string]any{"event": "joined", "name": name}, "joined:"+key); err != nil {
+	joined, _, err := s.Chats.AddChat(ctx, GroupThread(requestID), "", "system", name+" joined.", map[string]any{"event": "joined", "name": name}, "joined:"+key)
+	if err != nil {
 		slog.Error("group join line", "err", err)
 	}
 	card := []map[string]any{{"kind": "group", "request_id": requestID}}
@@ -169,8 +170,12 @@ func (s *Service) joinGroup(ctx context.Context, requestID, userID string) error
 	if err := s.PostFromSuki(ctx, owner, body, "happy", card, "group-joined:"+requestID+":"+key); err != nil {
 		slog.Error("group join announce", "err", err)
 	}
+	data := map[string]any{"screen": "group", "id": requestID}
+	if joined != nil {
+		data["seq"] = joined.Seq
+	}
 	if err := notify.Send(ctx, s.Pool, owner, "buddy_offer", "Someone joined your group", body,
-		map[string]any{"screen": "group", "id": requestID}, "group-joined:"+requestID+":"+key); err != nil {
+		data, "group-joined:"+requestID+":"+key); err != nil {
 		slog.Error("group join notify", "err", err)
 	}
 	s.groupChanged(ctx, requestID)
@@ -362,7 +367,7 @@ func (s *Service) SendGroupMessage(ctx context.Context, requestID, userID, body,
 			continue
 		}
 		_ = notify.Send(ctx, s.Pool, id, "message", "New message in your group", "There are new messages in your group chat.",
-			map[string]any{"screen": "group", "id": requestID}, fmt.Sprintf("group-msg:%s:%s:%d", requestID, id, bucket))
+			map[string]any{"screen": "group", "id": requestID, "seq": m.Seq}, fmt.Sprintf("group-msg:%s:%s:%d", requestID, id, bucket))
 	}
 	return m, nil
 }
