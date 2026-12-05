@@ -10,10 +10,10 @@
   <view wx:else class="hero"></view>
 
   <view class="page {{open ? 'with-bar' : ''}}">
-    <view class="name">{{person.display_name}}</view>
+    <view id="who" class="name {{spot === 'pitch' && !(proposal && proposal.pitch) ? 'spot' : ''}}">{{person.display_name}}</view>
     <view class="soft">{{line}}</view>
 
-    <view wx:if="{{proposal && proposal.pitch}}" class="card gap">
+    <view wx:if="{{proposal && proposal.pitch}}" id="pitch" class="card gap {{spot === 'pitch' ? 'spot' : ''}}">
       <view class="with-suki">
         <suki-avatar mood="playful" size="80" />
         <view class="grow">{{proposal.pitch}}</view>

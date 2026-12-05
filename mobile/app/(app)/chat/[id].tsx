@@ -10,6 +10,7 @@ import type { Hint, Match, Message } from '@/api/types';
 import { ChatInput } from '@/features/ChatInput';
 import { ReportSheet } from '@/features/ReportSheet';
 import { shortTime, uuid } from '@/lib/format';
+import { messageTarget, one, seqOf, spotFrame, useSpot } from '@/lib/spot';
 import { mergeBySeq, useForeground, useLive, useTopic } from '@/state/live';
 import { useSession } from '@/state/session';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -213,7 +214,8 @@ function Bubble({ msg, mine, showRead }: { msg: Message; mine: boolean; showRead
 export default function ChatScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string; seq?: string; spot?: string; from?: string }>();
+  const id = one(params.id);
   const { user } = useSession();
   const live = useLive();
 
@@ -425,6 +427,12 @@ export default function ChatScreen() {
     else router.replace('/matches');
   };
 
+  const fromNote = one(params.from) === 'note';
+  const askedKind = one(params.spot) || (fromNote ? 'last' : '');
+  const target = messageTarget(messages, seqOf(params.seq), askedKind);
+  const lit = useSpot(loaded && (target > 0 || askedKind === 'match'));
+  const scrolled = useRef(false);
+
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = [];
     if (typing) out.push({ type: 'typing', key: 'typing' });
@@ -440,6 +448,14 @@ export default function ChatScreen() {
     }
     return out;
   }, [messages, pending, typing, user?.id]);
+
+  useEffect(() => {
+    if (!lit || !target || scrolled.current) return;
+    const index = rows.findIndex((r) => r.type === 'msg' && r.msg.seq === target);
+    if (index < 0) return;
+    scrolled.current = true;
+    requestAnimationFrame(() => list.current?.scrollToIndex({ index, viewPosition: 0.45, animated: true }));
+  }, [lit, rows, target]);
 
   if (loadError && !match) {
     return (
@@ -468,7 +484,7 @@ export default function ChatScreen() {
             style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}
           >
             <PersonAvatar id={person?.photo_ids?.[0]} size={42} />
-            <View style={{ flex: 1 }}>
+            <View style={[{ flex: 1 }, lit && askedKind === 'match' ? spotFrame(t.accent) : null]}>
               <T v="subheading" numberOfLines={1}>
                 {person?.display_name ?? ' '}
               </T>
@@ -507,8 +523,11 @@ export default function ChatScreen() {
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             contentContainerStyle={{ padding: space.lg, gap: space.md, flexGrow: 1 }}
+            onScrollToIndexFailed={({ index }) => {
+              setTimeout(() => list.current?.scrollToIndex({ index, animated: true, viewPosition: 0.45 }), 50);
+            }}
             ListEmptyComponent={
-              <View style={{ flex: 1, justifyContent: 'center' }}>
+              <View style={[{ flex: 1, justifyContent: 'center' }, lit && askedKind === 'match' ? spotFrame(t.accent) : null]}>
                 <SukiSays
                   face="playful"
                   size={96}
@@ -562,8 +581,8 @@ export default function ChatScreen() {
                 );
               }
               const m = item.msg;
-              if (m.role === 'text') return <Bubble msg={m} mine={m.sender_id === user?.id} showRead={item.showRead} />;
-              return <SukiNote msg={m} onAnswer={() => input.current?.focus()} />;
+              const body = m.role === 'text' ? <Bubble msg={m} mine={m.sender_id === user?.id} showRead={item.showRead} /> : <SukiNote msg={m} onAnswer={() => input.current?.focus()} />;
+              return lit && m.seq === target ? <View style={spotFrame(t.accent)}>{body}</View> : body;
             }}
           />
         )}

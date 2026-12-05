@@ -33,6 +33,11 @@ button.danger { background: rgba(255,92,120,.22) !important; color: #ff9db0 !imp
 .good { color: #7fe0a8; font-size: 26rpx; margin: 12rpx 0; }
 .fresh { background: rgba(255,92,138,.16); }
 .link { color: #d9c8ff; }
+.spot { border-radius: 24rpx; box-shadow: 0 0 0 4rpx #ff5c8a; animation: spot-pulse 1.1s ease-in-out 2; }
+@keyframes spot-pulse {
+  0%, 100% { box-shadow: 0 0 0 4rpx rgba(255,92,138,.95); }
+  50% { box-shadow: 0 0 0 12rpx rgba(255,92,138,.2); }
+}
 
 .chat { height: 100vh; display: flex; flex-direction: column; }
 .chat-list { flex: 1; min-height: 0; padding: 20rpx 24rpx; box-sizing: border-box; }

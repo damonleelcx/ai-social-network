@@ -2,6 +2,7 @@ const api = require('../../lib/api');
 const live = require('../../lib/live');
 const i18n = require('../../lib/i18n');
 const person = require('../../lib/person');
+const spot = require('../../lib/spot');
 const { showError, confirm } = require('../../lib/format');
 
 const { t } = i18n;
@@ -38,8 +39,9 @@ const POLL_MS = 10000;
 const COACH_WAIT_MS = 45000;
 
 Page({
-  data: { t: i18n.strings(COPY), id: '', me: '', match: {}, messages: [], draft: '', bottom: '', barText: '', placeholder: '', sayHi: '', loaded: false, hint: null, hintCount: 0, asking: false, typing: false, focusInput: false },
+  data: { t: i18n.strings(COPY), id: '', me: '', match: {}, messages: [], draft: '', bottom: '', barText: '', placeholder: '', sayHi: '', loaded: false, hint: null, hintCount: 0, asking: false, typing: false, focusInput: false, spotSeq: 0, spotKind: '' },
   onLoad(q) {
+    this.mark = spot.fromQuery(q);
     this.setData({ id: q.id });
     this.off = live.on((topic) => {
       if (topic === 'chat:' + q.id || topic === 'reconnect') {
@@ -54,6 +56,14 @@ Page({
     if (this.off) this.off();
     clearInterval(this.poll);
     clearTimeout(this.askTimer);
+    if (this.mark) clearTimeout(this.mark.timer);
+  },
+  holdMark(waiting) {
+    if (waiting || !this.mark || this.mark.timer) return;
+    this.mark.timer = setTimeout(() => {
+      this.mark.done = true;
+      this.setData({ spotSeq: 0, spotKind: '' });
+    }, spot.HOLD_MS);
   },
   onShow() {
     i18n.apply(this, COPY, 'Chats');
@@ -88,11 +98,18 @@ Page({
       const fresh = await api.matches.messages(this.data.id, last ? last.seq : 0);
       const seen = new Set(this.data.messages.map((m) => m.seq));
       const add = fresh.filter((m) => !seen.has(m.seq));
-      if (!this.data.loaded) this.setData({ loaded: true });
-      if (!add.length) return;
-      const messages = this.data.messages.concat(add);
-      this.setData({ messages, bottom: 'end' });
-      api.matches.read(this.data.id, messages[messages.length - 1].seq).catch(() => {});
+      const messages = add.length ? this.data.messages.concat(add) : this.data.messages;
+      const change = { loaded: true };
+      if (add.length) change.messages = messages;
+      const painted = spot.paint(this.mark, messages, false);
+      if (painted) {
+        const waiting = painted.waiting;
+        delete painted.waiting;
+        Object.assign(change, painted);
+        this.holdMark(waiting);
+      } else if (add.length) change.bottom = 'end';
+      this.setData(change);
+      if (add.length) api.matches.read(this.data.id, messages[messages.length - 1].seq).catch(() => {});
     } catch (e) {
       if (e.status !== 401 && e.status !== 403) showError(e);
     }

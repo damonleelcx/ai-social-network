@@ -15,6 +15,7 @@ import { PersonDetails, personLine, PhotoPager, SharedChips } from '@/ui/person'
 import { TranslatedNote, usePersonInLanguage } from '@/features/PersonTranslation';
 import { Button, Glass, IconButton, Pill, T } from '@/ui/primitives';
 import { SukiAvatar, SukiLoading, SukiSays } from '@/ui/suki';
+import { Mark, one, useSpot } from '@/lib/spot';
 import { tr } from '@/i18n';
 
 /** Someone's profile, opened from an introduction (?proposal=) or a match (?match=). */
@@ -22,7 +23,7 @@ export default function PersonScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useScreenSize();
-  const params = useLocalSearchParams<{ proposal?: string; match?: string }>();
+  const params = useLocalSearchParams<{ proposal?: string; match?: string; from?: string; spot?: string }>();
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [match, setMatch] = useState<Match | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +49,7 @@ export default function PersonScreen() {
   });
 
   const { shown: person, translated, original, toggle } = usePersonInLanguage(proposal?.person ?? match?.person);
+  const lit = useSpot(one(params.from) === 'note' && !!person);
   const back = (
     <View style={{ position: 'absolute', top: insets.top + space.sm, left: space.sm }}>
       <View style={{ backgroundColor: t.glassStrong, borderRadius: 21 }}>
@@ -72,6 +74,7 @@ export default function PersonScreen() {
   return (
     <Backdrop>
       <ScrollView contentContainerStyle={{ paddingBottom: (open ? 110 : 40) + insets.bottom }}>
+        <Mark on={lit && !proposal?.pitch}>
         <View>
           <PhotoPager ids={person.photo_ids ?? []} height={Math.round(height * 0.58)} />
           <LinearGradient
@@ -85,8 +88,10 @@ export default function PersonScreen() {
             <T color="rgba(255,255,255,0.9)">{[person.verified ? `✓ ${tr('Verified')}` : '', personLine(person)].filter(Boolean).join(' · ')}</T>
           </LinearGradient>
         </View>
+        </Mark>
         <View style={{ padding: space.lg, gap: space.lg }}>
           {proposal?.pitch ? (
+            <Mark on={lit}>
             <Glass style={{ flexDirection: 'row', gap: space.md }}>
               <SukiAvatar mood="playful" size={40} />
               <View style={{ flex: 1, gap: space.sm }}>
@@ -94,6 +99,7 @@ export default function PersonScreen() {
                 <SharedChips shared={proposal.shared} />
               </View>
             </Glass>
+            </Mark>
           ) : null}
           {proposal?.my_decision === 'accept' && !proposal.match_id ? (
             <Pill tone="good" icon="heart" label={tr('You said yes. Waiting on {name}.', { name: person.display_name })} />

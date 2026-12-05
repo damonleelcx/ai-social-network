@@ -3,6 +3,7 @@ const api = require('../../lib/api');
 const live = require('../../lib/live');
 const i18n = require('../../lib/i18n');
 const person = require('../../lib/person');
+const spot = require('../../lib/spot');
 const { showError, confirm } = require('../../lib/format');
 
 const { t } = i18n;
@@ -40,8 +41,9 @@ function groupLine(going, spots) {
 }
 
 Page({
-  data: { t: i18n.strings(COPY), id: '', me: '', request: null, messages: [], draft: '', bottom: '', barText: '', loaded: false, open: true, gone: false },
+  data: { t: i18n.strings(COPY), id: '', me: '', request: null, messages: [], draft: '', bottom: '', barText: '', loaded: false, open: true, gone: false, spotSeq: 0, spotKind: '' },
   onLoad(q) {
+    this.mark = spot.fromQuery(q);
     this.setData({ id: q.id });
     this.off = live.on((topic) => {
       if (topic === 'group:' + q.id || topic === 'reconnect') this.load();
@@ -51,6 +53,14 @@ Page({
   onUnload() {
     if (this.off) this.off();
     clearInterval(this.poll);
+    if (this.mark) clearTimeout(this.mark.timer);
+  },
+  holdMark(waiting) {
+    if (waiting || !this.mark || this.mark.timer) return;
+    this.mark.timer = setTimeout(() => {
+      this.mark.done = true;
+      this.setData({ spotSeq: 0, spotKind: '' });
+    }, spot.HOLD_MS);
   },
   onShow() {
     i18n.apply(this, COPY);
@@ -68,16 +78,21 @@ Page({
       const r = chat.request;
       const seen = new Set(this.data.messages.map((m) => m.seq));
       const add = (chat.messages || []).filter((m) => !seen.has(m.seq)).map((m) => Object.assign({}, m, { line: m.role === 'text' ? '' : eventLine(m) }));
+      const messages = add.length ? this.data.messages.concat(add).sort((a, b) => a.seq - b.seq) : this.data.messages;
       const change = {
         request: r,
         open: chat.open,
         loaded: true,
         barText: [r.place, groupLine(r.going, r.spots)].filter(Boolean).join(' · '),
       };
-      if (add.length) {
-        change.messages = this.data.messages.concat(add).sort((a, b) => a.seq - b.seq);
-        change.bottom = 'end';
-      }
+      if (add.length) change.messages = messages;
+      const painted = spot.paint(this.mark, messages, false);
+      if (painted) {
+        const waiting = painted.waiting;
+        delete painted.waiting;
+        Object.assign(change, painted);
+        this.holdMark(waiting);
+      } else if (add.length) change.bottom = 'end';
       this.setData(change);
       wx.setNavigationBarTitle({ title: person.activity(r.kind) + ' · ' + r.when });
     } catch (e) {

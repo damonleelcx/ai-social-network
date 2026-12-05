@@ -205,4 +205,4 @@ Reasons: `harassment`, `fake_profile`, `inappropriate_content`, `scam`, `underag
 | `POST /v1/notifications/read` | | `{ok}` |
 | `POST /v1/push-tokens` | `token` (`ExponentPushToken[...]`), `platform` | `{ok}` |
 
-`data.screen` is `agent`, `proposal`, `chat` or `date`, with `data.id`.
+`data.screen` is `agent`, `proposal`, `chat`, `date` or `group`, with `data.id`. `data.seq` is the message to mark. `data.spot` names the part of the screen (`venues`, `time`, `confirmed`, `plan`, `pitch`, `match`, `latest`) when the notification is not one message.

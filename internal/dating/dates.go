@@ -222,7 +222,7 @@ func (s *Service) PublishShortlist(ctx context.Context, dateID string, venues []
 		return err
 	}
 	for _, u := range []string{a, b} {
-		if err := notify.Send(ctx, s.Pool, u, "date", "Date ideas are ready", "Suki found a few places for you both.", map[string]any{"screen": "date", "id": dateID}, "date-vote:"+dateID+":"+u); err != nil {
+		if err := notify.Send(ctx, s.Pool, u, "date", "Date ideas are ready", "Suki found a few places for you both.", map[string]any{"screen": "date", "id": dateID, "spot": "venues"}, "date-vote:"+dateID+":"+u); err != nil {
 			return err
 		}
 		s.notifyUser(ctx, u, "dates")
@@ -336,7 +336,7 @@ func (s *Service) ProposeTime(ctx context.Context, dateID, userID string, at tim
 		return userErr("this date can't take a time right now")
 	}
 	s.chatNote(ctx, matchID, "New time suggested. Does it work?", nil, map[string]any{"date_id": dateID, "card": "confirm", "at": at.UTC().Format(time.RFC3339)}, fmt.Sprintf("date-time:%s:%d", dateID, at.Unix()))
-	if err := notify.Send(ctx, s.Pool, other, "date", "A time for your date", "Open Suki to say yes or suggest another.", map[string]any{"screen": "date", "id": dateID}, fmt.Sprintf("date-time:%s:%d:%s", dateID, at.Unix(), other)); err != nil {
+	if err := notify.Send(ctx, s.Pool, other, "date", "A time for your date", "Open Suki to say yes or suggest another.", map[string]any{"screen": "date", "id": dateID, "spot": "time"}, fmt.Sprintf("date-time:%s:%d:%s", dateID, at.Unix(), other)); err != nil {
 		return err
 	}
 	s.notifyUser(ctx, other, "dates")
@@ -367,7 +367,7 @@ func (s *Service) ConfirmTime(ctx context.Context, dateID, userID string) error 
 	s.learn(ctx, userID, other, "date_set", "date_set:"+dateID+":"+userID)
 	s.learn(ctx, other, userID, "date_set", "date_set:"+dateID+":"+other)
 	for _, u := range []string{userID, other} {
-		if err := notify.Send(ctx, s.Pool, u, "date", "Your date is confirmed", "See you there. Suki will check in afterwards.", map[string]any{"screen": "date", "id": dateID}, fmt.Sprintf("date-ok:%s:%d:%s", dateID, at.Unix(), u)); err != nil {
+		if err := notify.Send(ctx, s.Pool, u, "date", "Your date is confirmed", "See you there. Suki will check in afterwards.", map[string]any{"screen": "date", "id": dateID, "spot": "confirmed"}, fmt.Sprintf("date-ok:%s:%d:%s", dateID, at.Unix(), u)); err != nil {
 			return err
 		}
 		s.notifyUser(ctx, u, "dates")

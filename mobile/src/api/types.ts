@@ -317,7 +317,14 @@ export type Session = {
 export type Memory = { id: string; note: string; created_at: string };
 export type Blocked = { user_id: string; display_name: string };
 
-export type NotificationData = { screen?: 'agent' | 'proposal' | 'chat' | 'date' | 'group'; id?: string };
+export type NotificationData = {
+  screen?: 'agent' | 'proposal' | 'chat' | 'date' | 'group';
+  id?: string;
+  /** Chat, group, or Suki message to mark. */
+  seq?: number;
+  /** Which part of the screen to mark when it is not one message. */
+  spot?: 'venues' | 'time' | 'confirmed' | 'plan' | 'pitch' | 'match' | 'latest';
+};
 export type AppNotification = {
   id: number;
   kind: string;

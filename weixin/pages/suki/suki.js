@@ -6,6 +6,7 @@ const settings = require('../../lib/settings');
 const voice = require('../../lib/voice');
 const { showError } = require('../../lib/format');
 const share = require('../../lib/share');
+const spot = require('../../lib/spot');
 
 const POLL_MS = 3000;
 const POLL_FOR_MS = 180000;
@@ -67,8 +68,9 @@ function newestSpeakable(messages) {
 }
 
 Page({
-  data: { t: i18n.strings(COPY), guest: false, moments: false, messages: [], thinking: false, draft: '', replies: [], bottom: '', loaded: false, speaker: false, clip: null, phase: null, moodAvatar: true, headerMood: 'happy', unread: 0 },
+  data: { t: i18n.strings(COPY), guest: false, moments: false, messages: [], thinking: false, draft: '', replies: [], bottom: '', loaded: false, speaker: false, clip: null, phase: null, moodAvatar: true, headerMood: 'happy', unread: 0, spotSeq: 0, spotKind: '' },
   onLoad() {
+    this.mark = spot.fromQuery({});
     // Opened from Moments: no sign-in and no navigation here, just a hello. WeChat shows its
     // own button to open the full mini program, which keeps the link's invite code.
     if (share.fromMoments()) {
@@ -95,12 +97,22 @@ Page({
     if (this.off) this.off();
     if (this.offVoice) this.offVoice();
     this.stopPolling();
+    if (this.mark) clearTimeout(this.mark.timer);
+  },
+  holdMark(waiting) {
+    if (waiting || !this.mark || this.mark.timer) return;
+    this.mark.timer = setTimeout(() => {
+      this.mark.done = true;
+      this.setData({ spotSeq: 0, spotKind: '' });
+    }, spot.HOLD_MS);
   },
   onShow() {
     i18n.apply(this, COPY);
     if (this.data.moments) return;
     i18n.tabs();
     this.focused = true;
+    const want = spot.take();
+    if (want) this.mark = spot.fromQuery({ from: 'note', seq: want.seq, spot: want.spot || 'latest' });
     // Only what arrives from here on is new. Nothing she said while they were away gets read out.
     this.spokenUpTo = null;
     if (api.getToken()) {
@@ -158,14 +170,21 @@ Page({
       const fresh = (r.messages || []).map(shape).filter((m) => !seen.has(m.seq));
       const messages = this.data.messages.concat(fresh);
       const tail = messages[messages.length - 1];
-      this.setData({
+      const change = {
         messages,
         thinking: r.thinking,
         headerMood: headerMood(messages, r.thinking),
         loaded: true,
         replies: tail && tail.role !== 'user' ? tail.replies : [],
-        bottom: fresh.length ? 'end' : this.data.bottom,
-      });
+      };
+      const painted = spot.paint(this.mark, messages, r.thinking);
+      if (painted) {
+        const waiting = painted.waiting;
+        delete painted.waiting;
+        Object.assign(change, painted);
+        this.holdMark(waiting);
+      } else if (fresh.length) change.bottom = 'end';
+      this.setData(change);
       this.readAloud(messages);
       if (r.thinking) this.watch();
       else this.stopPolling();

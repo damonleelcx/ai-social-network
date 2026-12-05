@@ -3,24 +3,32 @@ import { Linking, Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import type { NotificationData, Venue } from '@/api/types';
 
-/** A notification's `data.screen`, to wherever it points. */
+function noteQuery(data: NotificationData): string {
+  const q = new URLSearchParams({ from: 'note' });
+  if (data.seq) q.set('seq', String(data.seq));
+  if (data.spot) q.set('spot', data.spot);
+  return q.toString();
+}
+
+/** A notification's `data.screen`, to wherever it points, marking the message or event. */
 export function openNotificationTarget(data?: NotificationData | null) {
   if (!data?.screen) return;
+  const q = noteQuery(data);
   switch (data.screen) {
     case 'agent':
-      router.navigate('/suki');
+      router.navigate({ pathname: '/suki', params: { from: 'note', seq: data.seq ? String(data.seq) : '', spot: data.spot || 'latest' } });
       break;
     case 'proposal':
-      if (data.id) router.push(`/person?proposal=${data.id}`);
+      if (data.id) router.push(`/person?proposal=${data.id}&${q}`);
       break;
     case 'chat':
-      if (data.id) router.push(`/chat/${data.id}`);
+      if (data.id) router.push(`/chat/${data.id}?${q}`);
       break;
     case 'date':
-      if (data.id) router.push(`/date/${data.id}`);
+      if (data.id) router.push(`/date/${data.id}?${q}`);
       break;
     case 'group':
-      if (data.id) router.push(`/group/${data.id}`);
+      if (data.id) router.push(`/group/${data.id}?${q}`);
       break;
   }
 }

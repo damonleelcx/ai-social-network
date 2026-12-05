@@ -1,6 +1,6 @@
 <view class="chat">
   <view class="row bar">
-    <view class="grow soft ellipsis" bindtap="onPerson">{{barText}}</view>
+    <view class="grow soft ellipsis {{spotKind === 'match' ? 'spot' : ''}}" bindtap="onPerson">{{barText}}</view>
     <view wx:if="{{!match.activity}}" class="chip" bindtap="onDate">{{t.plan}}</view>
     <view class="chip" bindtap="onMore">{{t.more}}</view>
   </view>
@@ -30,15 +30,17 @@
   </block>
   <scroll-view class="chat-list" scroll-y scroll-into-view="{{bottom}}">
     <suki-says wx:if="{{!loaded}}" face="thinking" size="144" dots body="{{t.loading}}" />
-    <suki-says wx:elif="{{!messages.length && match.status === 'active'}}" face="playful" size="192" title="{{sayHi}}" body="{{t.sayHiBody}}" />
+    <view wx:elif="{{!messages.length && match.status === 'active'}}" class="{{spotKind === 'match' ? 'spot' : ''}}">
+      <suki-says face="playful" size="192" title="{{sayHi}}" body="{{t.sayHiBody}}" />
+    </view>
     <block wx:for="{{messages}}" wx:key="seq">
-      <view wx:if="{{item.role === 'system'}}" class="note">{{item.body}}</view>
-      <view wx:elif="{{item.role !== 'text'}}" class="suki-note">
+      <view wx:if="{{item.role === 'system'}}" id="m{{item.seq}}" class="note {{spotSeq === item.seq ? 'spot' : ''}}">{{item.body}}</view>
+      <view wx:elif="{{item.role !== 'text'}}" id="m{{item.seq}}" class="suki-note {{spotSeq === item.seq ? 'spot' : ''}}">
         <suki-avatar mood="{{item.role === 'prompt' ? 'playful' : 'happy'}}" size="68" />
         <view class="suki-note-who">{{item.role === 'prompt' ? t.sukiAsks : t.fromSuki}}</view>
         <view class="suki-note-body">{{item.body}}</view>
       </view>
-      <view wx:else class="bubble-row {{item.sender_id === me ? 'mine' : ''}}">
+      <view wx:else id="m{{item.seq}}" class="bubble-row {{item.sender_id === me ? 'mine' : ''}} {{spotSeq === item.seq ? 'spot' : ''}}">
         <view class="bubble">{{item.body}}</view>
       </view>
     </block>

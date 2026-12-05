@@ -15,6 +15,7 @@ import { PersonAvatar } from '@/ui/person';
 import { Button, ErrorText, Field, Glass, Pill, T } from '@/ui/primitives';
 import { Sheet, showError } from '@/ui/sheet';
 import { SukiAvatar, SukiLoading, SukiSays, TypingDots } from '@/ui/suki';
+import { dateSection, Mark, one, useSpot } from '@/lib/spot';
 import { tr } from '@/i18n';
 
 const HOUR = 3600 * 1000;
@@ -137,7 +138,7 @@ function useTimePicker(onPick: (d: Date) => void) {
 
 export default function DateScreen() {
   const t = useTheme();
-  const { id, focus } = useLocalSearchParams<{ id: string; focus?: 'time' | 'change' }>();
+  const { id, focus, from, spot } = useLocalSearchParams<{ id: string; focus?: 'time' | 'change'; from?: string; spot?: string }>();
   const live = useLive();
   const [date, setDate] = useState<DatePlan | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -190,6 +191,9 @@ export default function DateScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, focus]);
 
+  const section = date ? dateSection(date.status, one(from) === 'note' ? one(spot) || 'last' : '') : '';
+  const lit = useSpot(!!section);
+
   if (!date) {
     return (
       <Backdrop>
@@ -232,15 +236,18 @@ export default function DateScreen() {
         ) : null}
 
         {date.status === 'searching' ? (
+          <Mark on={lit && section === 'status'}>
           <Glass style={{ alignItems: 'center', gap: space.md, paddingVertical: space.xxl }}>
             <SukiAvatar mood="thinking" size={88} ring={3} />
             <TypingDots />
             <T v="heading" center>{tr('Looking for places')}</T>
             <T soft center>{tr("I'm searching for spots you'd both enjoy. I'll let you know the moment I have a few.")}</T>
           </Glass>
+          </Mark>
         ) : null}
 
         {date.status === 'voting' ? (
+          <Mark on={lit && section === 'venues'}>
           <>
             <SukiLine
               mood="playful"
@@ -283,9 +290,11 @@ export default function DateScreen() {
               );
             })}
           </>
+          </Mark>
         ) : null}
 
         {date.status === 'scheduling' ? (
+          <Mark on={lit && section === 'time'}>
           <>
             {date.venue ? (
               <Glass>
@@ -314,9 +323,11 @@ export default function DateScreen() {
               </Glass>
             )}
           </>
+          </Mark>
         ) : null}
 
         {date.status === 'confirmed' ? (
+          <Mark on={lit && section === 'confirmed'}>
           <>
             <Glass style={{ gap: space.md }}>
               <Pill tone="good" icon="checkmark-circle" label={tr("You're on!")} />
@@ -358,9 +369,11 @@ export default function DateScreen() {
             </Glass>
             <Button label={tr('Reschedule')} icon="time-outline" kind="secondary" full loading={busy === 'time'} onPress={() => picker.open(date.scheduled_at)} />
           </>
+          </Mark>
         ) : null}
 
         {date.status === 'completed' ? (
+          <Mark on={lit && section === 'status'}>
           <SukiSays
             face="happy"
             size={108}
@@ -369,16 +382,21 @@ export default function DateScreen() {
           >
             <Button label={tr('Tell Suki')} icon="chatbubble-ellipses" onPress={() => router.navigate('/suki')} />
           </SukiSays>
+          </Mark>
         ) : null}
 
         {date.status === 'cancelled' ? (
+          <Mark on={lit && section === 'status'}>
           <SukiSays face="pouty" size={108} title={tr('This date was called off')} body={tr('It happens. You can always plan another one from your chat, if the match is still open.')} />
+          </Mark>
         ) : null}
 
         {date.status === 'failed' ? (
+          <Mark on={lit && section === 'status'}>
           <SukiSays face="pouty" size={108} title={tr("I couldn't find a good place")} body={tr("That's on me. You can try again from your chat, or pick somewhere yourselves.")}>
             <Button label={tr('Back to your chat')} kind="secondary" onPress={() => router.push(`/chat/${date.match_id}`)} />
           </SukiSays>
+          </Mark>
         ) : null}
 
         {date.constraints?.length && open ? (
