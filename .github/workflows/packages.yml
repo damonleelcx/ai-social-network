@@ -19,6 +19,11 @@ on:
       - "mobile/**"
       - ".github/workflows/packages.yml"
   workflow_dispatch:
+    inputs:
+      version:
+        description: The version to build and publish
+        type: string
+        required: true
   workflow_call:
     inputs:
       version:
