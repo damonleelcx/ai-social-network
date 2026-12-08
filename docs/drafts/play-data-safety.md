@@ -1,7 +1,7 @@
 # Google Play data safety: answers to change for the China move
 
 Status: checklist for the owner. Change the Play Console form on the day the new privacy policy
-goes live (December 22, 2026), not before. Source: the "Information we collect" and "Service
+goes live (December 8, 2026), not before. Source: the "Information we collect" and "Service
 providers" tables in `internal/httpapi/legal/en/privacy.html` (December 8, 2026).
 
 Play Console → App content → Data safety → Edit.
