@@ -1,11 +1,12 @@
 <h1>Privacy Policy</h1>
-<p class="meta">Last updated November 19, 2026</p>
+<p class="meta">Last updated December 8, 2026</p>
 <p>This policy explains what personal data Heros Agents ("we", "us") collects through the Suki app and this website, how we use it, who receives it, and the choices you have. Questions and requests go to <a href="mailto:support@heros-agent.space">support@heros-agent.space</a>.</p>
 
 <h2>Summary</h2>
 <ul>
 <li>We don't sell your personal data, show ads, or use advertising or analytics trackers in the app.</li>
-<li>Your messages, profile and photos are processed by an AI model provider in China so that Suki can work and so that content can be moderated.</li>
+<li>Your account, profile, photos and conversations are stored on our servers at Alibaba Cloud in Hangzhou, mainland China. Your messages, profile and photos are processed by an AI model provider in China so that Suki can work and so that content can be moderated.</li>
+<li>A service of ours in the United States, on Amazon Web Services, passes along Google sign-in and Google Play purchase checks, push notifications and our account emails. It doesn't store them.</li>
 <li>Other people's feedback after dates can affect who you are introduced to. These internal evaluations aren't shown in the app.</li>
 <li>You can delete your account and export much of your data in Settings.</li>
 </ul>
@@ -63,22 +64,32 @@
 <h2>Service providers</h2>
 <table>
 <tr><th>Provider</th><th>Purpose</th><th>Data</th></tr>
-<tr><td>Alibaba Cloud (Beijing, China)</td><td>AI models (Qwen) that power Suki, matching, coaching, moderation, photo checks and the face check, and that draw pictures for plans and trips</td><td>Messages to Suki, messages between matches, profile details and photos, the selfie taken for the face check; for pictures, only a summarised scene and city (for example "hotpot dinner, Seoul"), never anyone's words, photos or identity</td></tr>
-<tr><td>Amazon Web Services (United States)</td><td>Hosting, photo storage and backups</td><td>All the data described in this policy</td></tr>
+<tr><td>Alibaba Cloud (Hangzhou, China)</td><td>Hosting: our servers, databases, photo storage and backups</td><td>All the data described in this policy</td></tr>
+<tr><td>Tencent Cloud (China): Hunyuan models via TokenHub</td><td>AI models that power Suki, matching, coaching, moderation, photo checks and the face check, draw pictures for plans and trips, and voice Suki's replies when you play them or turn on auto-play</td><td>Messages to Suki, messages between matches, profile details and photos, the selfie taken for the face check; for pictures, only a summarised scene and city (for example "hotpot dinner, Seoul"), never anyone's words, photos or identity; for voice, the text of Suki's reply</td></tr>
+<tr><td>Amazon Web Services (United States)</td><td>Our relay, which passes Google sign-in key checks, Google Play purchase checks and push notifications to their destinations, and our mail server, through which our account emails go before Amazon SES sends them out. Nothing is stored on the relay. The mail server may hold an outgoing email for a few days while delivery is retried.</td><td>Google's public sign-in keys; Google Play purchase tokens; device tokens with each notification's title and text; the emails we send you, including your email address</td></tr>
 <tr><td>Tencent (WeChat)</td><td>Signing in to the mini program with WeChat</td><td>A sign-in code, which WeChat exchanges for your identifier for the mini program. We keep that identifier with your account.</td></tr>
 <tr><td>Tenpay (WeChat Pay)</td><td>Taking payment when you buy credits in the WeChat mini program</td><td>Your WeChat identifier for the mini program, and the pack you're buying</td></tr>
-<tr><td>Google</td><td>Signing in to the Android app with Google</td><td>Your Google account's identifier, name and verified email address, which we keep with your account</td></tr>
-<tr><td>Google Play</td><td>Taking payment when you buy credits in the Android app from Google Play</td><td>A one-way code for your account, and the pack you're buying</td></tr>
+<tr><td>Google</td><td>Signing in to the Android app with Google</td><td>Your Google account's identifier, name and verified email address, which we keep with your account. Our server's check of your Google sign-in goes through our US relay.</td></tr>
+<tr><td>Google Play</td><td>Taking payment when you buy credits in the Android app from Google Play</td><td>A one-way code for your account, and the pack you're buying. Our purchase checks go through our US relay.</td></tr>
 <tr><td>Stripe</td><td>Taking payment when you buy credits</td><td>The payment details you enter on Stripe's page, and the pack you're buying</td></tr>
-<tr><td>Fish Audio</td><td>Suki's voice, only when you play it or turn on auto-play</td><td>The text of Suki's reply. On the plan we use, Fish Audio may use it to improve its models, so you can leave the voice off in Settings.</td></tr>
-<tr><td>Expo, Apple and Google</td><td>Push notifications</td><td>Device token, notification title and text, and the screen to open. Notifications don't contain message text, though a match notification can include the other person's name.</td></tr>
-<tr><td>OpenStreetMap services, including Nominatim, Komoot Photon and public Overpass servers</td><td>Finding your city and places for dates</td><td>City name or coordinates and the type of place. These requests come from our server and don't include your name.</td></tr>
+<tr><td>Expo, Apple and Google</td><td>Push notifications, sent through our US relay</td><td>Device token, notification title and text, and the screen to open. Notifications don't contain message text, though a match notification can include the other person's name.</td></tr>
+<tr><td>OpenStreetMap services: Komoot Photon and public Overpass servers</td><td>Finding your city and places for dates</td><td>City name or coordinates and the type of place. These requests come from our server and don't include your name.</td></tr>
 <tr><td>GitHub</td><td>Checking for and downloading new versions of the app</td><td>Your IP address and device details, sent by your device when it asks for the latest version. No account data</td></tr>
 <tr><td>Email recipients' mail providers</td><td>Delivering account email</td><td>Your email address and the message we send you</td></tr>
 </table>
 
 <h2>International transfers</h2>
-<p>We store data in the United States and send the data shown above to China for AI processing. These countries may not have the same data protection laws as where you live, and authorities there may be able to request access to data under local law. By using the Service, you understand that your data is processed in these countries. Where the law requires it, we will put appropriate safeguards in place for these transfers.</p>
+<p>We store and process your data in mainland China, on our servers at Alibaba Cloud in Hangzhou and with our AI model provider, Tencent Cloud. Some data passes through the United States on its way to Google, Apple, Expo and email providers, through our relay and mail server described above.</p>
+<p>The move to China takes effect on December 22, 2026. If you used Suki before that date, your account was stored in the United States and is moved to China on that date.</p>
+<p>If you live in the EEA, the UK or Switzerland, the legal basis for transferring your data to China is your explicit consent, which we ask for in the app before the move. If you don't consent, you can export your data and delete your account.</p>
+<p>China and the United States may not have the same data protection laws as where you live, and authorities there may be able to request access to data under local law, including China's laws on national security and data. Where the law requires it, we will put appropriate safeguards in place for these transfers.</p>
+<p><strong>For users in Korea:</strong> under the Personal Information Protection Act (PIPA), we disclose the following about the transfer of your personal information overseas.</p>
+<ul>
+<li><strong>Countries and recipients:</strong> China (Alibaba Cloud, for hosting and storage; Tencent Cloud, for AI processing) and the United States (Amazon Web Services, for our relay and mail server).</li>
+<li><strong>Items transferred:</strong> to China, all the data described in this policy; through the United States, the data listed for Amazon Web Services under "Service providers".</li>
+<li><strong>Time and method:</strong> continuously over encrypted network connections while you use the Service.</li>
+<li><strong>Retention:</strong> as described in <a href="#retention">"How long we keep data"</a>.</li>
+</ul>
 
 <h2 id="retention">How long we keep data</h2>
 <table>
@@ -91,6 +102,7 @@
 <tr><td>Other records</td><td>Failed sign-in records and feedback you send us may be kept for security and support. Notifications already sent to others may still mention you.</td></tr>
 </table>
 <p>Deleting your account also deletes your conversations with your matches, for both people.</p>
+<p>Our US relay stores nothing that passes through it. Our mail server there may hold an outgoing email for a few days while delivery is retried.</p>
 
 <h2>Your choices and rights</h2>
 <p>In the app you can:</p>
@@ -105,7 +117,7 @@
 <p>Depending on where you live, you may also have the right to access, correct, delete or receive a copy of your data, to object to or restrict certain processing, to withdraw consent, and not to be subject to certain automated decisions. To use these rights, write to <a href="mailto:support@heros-agent.space">support@heros-agent.space</a> from your account's email address, or tell us the name on your account if you signed in with WeChat. We may need to confirm that it's you, and we won't treat you differently for asking. You can also complain to your local data protection authority.</p>
 
 <h2>Security</h2>
-<p>Connections to the Service use HTTPS. Passwords, for accounts that have one, are stored as Argon2id hashes, session tokens are stored as hashes, and photos are kept in a private storage bucket with encryption at rest. Access to production systems is restricted. No system is completely secure, so if you use a password, please make it unique. If a breach affects your data, we'll notify you and the authorities as the law requires.</p>
+<p>Connections to the Service use HTTPS, including the signed, encrypted connections between our servers in China and our US relay. Passwords, for accounts that have one, are stored as Argon2id hashes, session tokens are stored as hashes, and photos are kept in private storage on our servers. Access to production systems is restricted. No system is completely secure, so if you use a password, please make it unique. If a breach affects your data, we'll notify you and the authorities as the law requires.</p>
 
 <h2>Children</h2>
 <p>Suki is only for adults 18 and over. We don't knowingly collect data from anyone younger. If you believe a minor is using the Service, write to us, and we'll hold the account and delete its data as appropriate.</p>
