@@ -1,0 +1,147 @@
+# The US relay (cmd/usrelay) for the China copy: Google sign-in keys, Google Play purchase checks
+# and Expo push, which mainland China can't reach. It holds no data and needs no database.
+#
+# Its own namespace, so it stays when the synagent namespace (the full US copy) is removed.
+# Behind the node's Traefik and cert-manager, like the app was, at RELAY_HOST.
+# deploy/us-relay/deploy.sh fills in SYN_RELAY_IMAGE and RELAY_HOST.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: synagent-relay
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+# The shared secret, from AWS Secrets Manager (synagent/relay, property SYN_RELAY_SECRET), through
+# the External Secrets Operator and the node role, which may read synagent/* (bootstrap-aws.sh).
+# The China copy holds the same value as SYN_RELAY_SECRET in its synagent secret.
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: aws-secrets
+  namespace: synagent-relay
+spec:
+  provider:
+    aws:
+      service: SecretsManager
+      region: us-east-1
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: relay
+  namespace: synagent-relay
+spec:
+  refreshInterval: 1h
+  secretStoreRef: { name: aws-secrets, kind: SecretStore }
+  target: { name: relay, creationPolicy: Owner }
+  data:
+    - secretKey: SYN_RELAY_SECRET
+      remoteRef: { key: synagent/relay, property: SYN_RELAY_SECRET }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: relay
+  namespace: synagent-relay
+  labels: { app.kubernetes.io/name: synagent-relay }
+spec:
+  # One replica: the replay cache is in memory. A second one would accept a request replayed
+  # to the other within the signature window (60 s); still signed, still allowlisted.
+  replicas: 1
+  selector: { matchLabels: { app.kubernetes.io/name: synagent-relay } }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: synagent-relay }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: relay
+          image: SYN_RELAY_IMAGE
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - { name: SYN_RELAY_PLAY_PACKAGE, value: "space.herosagent.synagent" }
+            - { name: SYN_RELAY_MAX_SKEW, value: "60s" }
+          envFrom:
+            - secretRef: { name: relay }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 200m, memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: relay
+  namespace: synagent-relay
+spec:
+  selector: { app.kubernetes.io/name: synagent-relay }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+# Out: DNS, and HTTPS to public addresses (Google, Expo) only. In: whatever Traefik sends; every
+# call but /healthz must carry the China copy's signature anyway.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: relay
+  namespace: synagent-relay
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: synagent-relay } }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]
+      ports:
+        - { protocol: TCP, port: 443 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: rate-limit, namespace: synagent-relay }
+spec:
+  rateLimit:
+    average: 300
+    burst: 100
+    period: 1m
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: relay
+  namespace: synagent-relay
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.middlewares: synagent-relay-rate-limit@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: RELAY_HOST
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: relay, port: { number: 80 } } }
+  tls:
+    - hosts: [RELAY_HOST]
+      secretName: relay-tls

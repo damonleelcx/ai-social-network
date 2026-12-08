@@ -40,9 +40,21 @@ data:
   SYN_ICP_LICENCE: "苏B2-20262623"
   # This copy is China's: accounts made here live here. The link to the US copy
   # (SYN_PEER_URL and SYN_PEER_SECRET) is in the synagent secret, set once both sides have it.
+  # It is removed once the US accounts have moved here (docs/play-china-relay.md).
   SYN_REGION: "cn"
-  # No push through Expo from China; the mini program doesn't use it.
-  SYN_EXPO_PUSH_URL: "off"
+  # The Google Play app talks to this copy too. Three things it needs are blocked from China,
+  # so they go through the US relay (cmd/usrelay, deploy/us-relay): Google's sign-in keys,
+  # the Play service account's token exchange and purchase checks, and Expo push. Every
+  # request to the relay is signed with SYN_RELAY_SECRET, in the synagent secret, as are
+  # SYN_GOOGLE_CLIENT_ID (the OAuth web client id the app signs in with) and
+  # SYN_GOOGLE_PLAY_SERVICE_ACCOUNT (the Play service account's JSON key).
+  SYN_RELAY_URL: "https://relay.heros-agent.space"
+  SYN_GOOGLE_CERTS_URL: "https://relay.heros-agent.space/google/certs"
+  SYN_GOOGLE_TOKEN_URL: "https://relay.heros-agent.space/google/token"
+  SYN_GOOGLE_PLAY_API_URL: "https://relay.heros-agent.space"
+  SYN_GOOGLE_PLAY_PACKAGE: "space.herosagent.synagent"
+  # Push for the Play app, through the relay to Expo. The mini program doesn't use it.
+  SYN_EXPO_PUSH_URL: "https://relay.heros-agent.space/expo/push"
   # Nominatim is blocked from China; cities come from Photon, which answers here.
   SYN_NOMINATIM_URL: "off"
 ---

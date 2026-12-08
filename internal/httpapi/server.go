@@ -63,6 +63,8 @@ type Server struct {
 	Peer *Peer
 	// Region is this copy: "us" (default) or "cn", which serves the China site.
 	Region string
+	// ReadOnly refuses every change while this copy's accounts move to the other one.
+	ReadOnly bool
 	// Translator puts profiles into the reader's language. Nil turns that off.
 	Translator *translate.Service
 	// Scenes serves the pictures of what plans and trips are about.
@@ -479,7 +481,26 @@ func (s *Server) Handler() http.Handler {
 
 	m.HandleFunc("POST /internal/peer/email", s.peerOnly(s.peerEmail))
 	m.HandleFunc("POST /internal/peer/session", s.peerOnly(s.peerSession))
-	return logRequests(s.route(m))
+	return logRequests(s.readOnly(s.route(m)))
+}
+
+// readOnly refuses anything that could change data, including what the other copy forwards,
+// so nothing is written here once a move to the other copy has started.
+func (s *Server) readOnly(next http.Handler) http.Handler {
+	if !s.ReadOnly {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions,
+			// The other copy asking whether an address is taken, before it signs someone up.
+			r.Method == http.MethodPost && r.URL.Path == "/internal/peer/email":
+			next.ServeHTTP(w, r)
+		default:
+			w.Header().Set("Retry-After", "600")
+			fail(w, 503, "Suki is moving to a new home. Please try again in a little while.")
+		}
+	})
 }
 
 func logRequests(next http.Handler) http.Handler {

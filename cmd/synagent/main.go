@@ -6,6 +6,9 @@
 //	synagent worker   mission workers, turn workers, scheduler
 //	synagent migrate  apply database migrations and exit
 //	synagent mailcheck  prove the mail relay accepts our login without sending
+//
+// With SYN_READ_ONLY=true the API refuses every change and no workers run (see
+// docs/play-china-relay.md); SYN_RELAY_URL sends Google and push through the US relay.
 package main
 
 import (
@@ -39,6 +42,7 @@ import (
 	"github.com/damonleelcx/ai-social-network/internal/persona"
 	"github.com/damonleelcx/ai-social-network/internal/photostore"
 	"github.com/damonleelcx/ai-social-network/internal/places"
+	"github.com/damonleelcx/ai-social-network/internal/relay"
 	"github.com/damonleelcx/ai-social-network/internal/scenes"
 	"github.com/damonleelcx/ai-social-network/internal/translate"
 	"github.com/damonleelcx/ai-social-network/internal/tts"
@@ -148,17 +152,26 @@ func run(mode string) error {
 	} else {
 		bill.XPay = xp
 	}
+	// Google and Expo, directly or through the US relay (the China copy, which can't reach them).
+	outbound, err := outboundClient(cfg)
+	if err != nil {
+		return err
+	}
 	if gp, err := billing.NewGooglePlay(cfg.GooglePlayPackage, cfg.GooglePlayServiceAccount); err != nil {
 		slog.Error("google play billing is off", "err", err)
-	} else {
+	} else if gp != nil {
+		gp.APIURL, gp.TokenURL, gp.HTTP = cfg.GooglePlayAPIURL, cfg.GoogleTokenURL, outbound
 		bill.Google = gp
 	}
 	workflows.Init(&workflows.Deps{Billing: bill, Pool: pool, Store: store, Model: model, Chats: chats, Photos: photos, Places: plc, Dating: svc,
 		FastModel: cfg.LLMFastModel, PhotoAutoApprove: cfg.PhotoAutoApprove, DebriefDelay: cfg.DebriefDelay})
 
 	var wg sync.WaitGroup
-	if mode == "serve" || mode == "worker" {
-		startWorkers(ctx, &wg, cfg, store, model, chats, svc, bill, mailer)
+	if cfg.ReadOnly && (mode == "serve" || mode == "worker") {
+		// Workers write (Suki's replies, reminders, push): none run while accounts move away.
+		slog.Warn("READ_ONLY: workers are not started")
+	} else if mode == "serve" || mode == "worker" {
+		startWorkers(ctx, &wg, cfg, store, model, chats, svc, bill, mailer, outbound)
 		if scn != nil {
 			go scn.Backfill(ctx)
 		}
@@ -167,9 +180,12 @@ func run(mode string) error {
 		hub := httpapi.NewHub()
 		a := &auth.Service{Pool: pool, Mailer: mailer, PublicOrigin: cfg.PublicOrigin, SessionTTL: cfg.SessionTTL, AdminEmails: cfg.AdminEmails, TokenPrefix: httpapi.TokenPrefix(cfg.Region)}
 		srv := &httpapi.Server{Pool: pool, Auth: a, Chats: chats, Photos: photos, Places: plc, Dating: svc, Hub: hub, Billing: bill,
-			ICPFooter: httpapi.ICPFooter(cfg.ICPBeian, cfg.ICPLicence), Region: cfg.Region}
+			ICPFooter: httpapi.ICPFooter(cfg.ICPBeian, cfg.ICPLicence), Region: cfg.Region, ReadOnly: cfg.ReadOnly}
+		if cfg.ReadOnly {
+			slog.Warn("READ_ONLY: every change is refused")
+		}
 		if cfg.GoogleClientID != "" {
-			srv.GoogleLogin = &externalauth.Google{ClientID: cfg.GoogleClientID}
+			srv.GoogleLogin = &externalauth.Google{ClientID: cfg.GoogleClientID, CertsURL: cfg.GoogleCertsURL, HTTP: outbound}
 		}
 		if cfg.WeChat.AppID != "" && cfg.WeChat.AppSecret != "" {
 			srv.WeChatLogin = &externalauth.WeChat{AppID: cfg.WeChat.AppID, AppSecret: cfg.WeChat.AppSecret}
@@ -233,7 +249,17 @@ func run(mode string) error {
 	return nil
 }
 
-func startWorkers(ctx context.Context, wg *sync.WaitGroup, cfg config.Config, store *engine.Store, model *engine.Model, chats *chatstore.Store, svc *dating.Service, bill *billing.Service, mailer mail.Mailer) {
+// outboundClient makes the calls to Google and Expo. With a relay configured it signs the
+// ones addressed to the relay, and only those.
+func outboundClient(cfg config.Config) (*http.Client, error) {
+	if cfg.RelayURL == "" {
+		return &http.Client{Timeout: 15 * time.Second}, nil
+	}
+	slog.Info("google and push go through the relay", "relay", cfg.RelayURL)
+	return relay.NewClient(cfg.RelayURL, cfg.RelaySecret, 15*time.Second)
+}
+
+func startWorkers(ctx context.Context, wg *sync.WaitGroup, cfg config.Config, store *engine.Store, model *engine.Model, chats *chatstore.Store, svc *dating.Service, bill *billing.Service, mailer mail.Mailer, outbound *http.Client) {
 	wake := make(chan struct{}, 16)
 	turnWake := make(chan struct{}, 16)
 	spawn := func(f func()) {
@@ -260,7 +286,6 @@ func startWorkers(ctx context.Context, wg *sync.WaitGroup, cfg config.Config, st
 	spawn(func() {
 		t := time.NewTicker(5 * time.Second)
 		defer t.Stop()
-		httpClient := &http.Client{Timeout: 15 * time.Second}
 		for {
 			select {
 			case <-ctx.Done():
@@ -269,7 +294,7 @@ func startWorkers(ctx context.Context, wg *sync.WaitGroup, cfg config.Config, st
 				if err := agent.ReclaimExpired(ctx, store.Pool); err != nil && ctx.Err() == nil {
 					slog.Error("reclaim turns", "err", err)
 				}
-				notify.PushDue(ctx, store.Pool, cfg.ExpoPushURL, httpClient)
+				notify.PushDue(ctx, store.Pool, cfg.ExpoPushURL, outbound)
 			}
 		}
 	})

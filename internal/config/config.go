@@ -90,6 +90,17 @@ type Config struct {
 	GooglePlayServiceAccount string
 	// ExpoPushURL is where push notifications go; empty disables push.
 	ExpoPushURL string
+	// Google endpoints the server calls: sign-in keys, the OAuth token exchange for the Play
+	// service account, and the Play Developer API origin. Google itself by default.
+	GoogleCertsURL, GoogleTokenURL, GooglePlayAPIURL string
+	// RelayURL and RelaySecret send the calls mainland China can't make (the three Google
+	// endpoints above and Expo push) through the US relay (cmd/usrelay), signed with the secret.
+	// With RelayURL set, each of those four URLs defaults to its relay path; an explicit one wins.
+	RelayURL    string
+	RelaySecret string
+	// ReadOnly refuses every change (anything but GET, HEAD and OPTIONS) and runs no workers:
+	// the US copy while its accounts move to China.
+	ReadOnly bool
 	// ICPBeian and ICPLicence are the mainland China filing number and telecom licence
 	// shown in the home page footer. Set only on the China copy.
 	ICPBeian   string
@@ -176,7 +187,13 @@ func Load() (Config, error) {
 		TTSProvider:           env("SYN_TTS_PROVIDER", "fish"),
 		PhotonURL:             env("SYN_PHOTON_URL", "https://photon.komoot.io"),
 		PhotoAutoApprove:      envBool("SYN_PHOTO_AUTO_APPROVE", false),
-		ExpoPushURL:           env("SYN_EXPO_PUSH_URL", "https://exp.host/--/api/v2/push/send"),
+		ExpoPushURL:           os.Getenv("SYN_EXPO_PUSH_URL"),
+		GoogleCertsURL:        os.Getenv("SYN_GOOGLE_CERTS_URL"),
+		GoogleTokenURL:        os.Getenv("SYN_GOOGLE_TOKEN_URL"),
+		GooglePlayAPIURL:      os.Getenv("SYN_GOOGLE_PLAY_API_URL"),
+		RelayURL:              strings.TrimRight(os.Getenv("SYN_RELAY_URL"), "/"),
+		RelaySecret:           os.Getenv("SYN_RELAY_SECRET"),
+		ReadOnly:              envBool("SYN_READ_ONLY", false),
 		ICPBeian:              os.Getenv("SYN_ICP_BEIAN"),
 		ICPLicence:            os.Getenv("SYN_ICP_LICENCE"),
 		Region:                env("SYN_REGION", "us"),
@@ -209,7 +226,24 @@ func Load() (Config, error) {
 	if c.MongoURL == "" {
 		return c, fmt.Errorf("SYN_MONGO_URL is required")
 	}
-	// "off" turns push off (the China copy, where Expo isn't used).
+	// Each outside endpoint: set explicitly, else through the relay, else the service itself.
+	via := func(v *string, relayPath, direct string) {
+		switch {
+		case *v != "":
+		case c.RelayURL != "":
+			*v = c.RelayURL + relayPath
+		default:
+			*v = direct
+		}
+	}
+	via(&c.GoogleCertsURL, "/google/certs", "https://www.googleapis.com/oauth2/v3/certs")
+	via(&c.GoogleTokenURL, "/google/token", "https://oauth2.googleapis.com/token")
+	via(&c.GooglePlayAPIURL, "", "https://androidpublisher.googleapis.com")
+	via(&c.ExpoPushURL, "/expo/push", "https://exp.host/--/api/v2/push/send")
+	if c.RelayURL != "" && len(c.RelaySecret) < 32 {
+		return c, fmt.Errorf("SYN_RELAY_SECRET must be at least 32 characters when SYN_RELAY_URL is set")
+	}
+	// "off" turns push off.
 	if c.ExpoPushURL == "off" {
 		c.ExpoPushURL = ""
 	}

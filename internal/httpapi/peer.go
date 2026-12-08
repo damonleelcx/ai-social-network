@@ -140,8 +140,16 @@ func (s *Server) route(next http.Handler) http.Handler {
 			return
 		}
 		if t := requestToken(r); t != "" && HomeOf(t) != p.Region {
-			p.proxy.ServeHTTP(w, r)
-			return
+			// An account moved here from the other copy kept its sessions: serve it here.
+			here, err := s.Auth.HasSession(r.Context(), t)
+			if err != nil {
+				handleErr(w, r, err)
+				return
+			}
+			if !here {
+				p.proxy.ServeHTTP(w, r)
+				return
+			}
 		}
 		if r.Method == http.MethodPost && byAddress[r.URL.Path] {
 			body, err := io.ReadAll(io.LimitReader(r.Body, 64<<10))

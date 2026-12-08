@@ -1,0 +1,51 @@
+# The US relay for the China copy (cmd/usrelay, deploy/us-relay): its own deploy, by hand.
+# It changes rarely, and the full US copy's release (release.yml) doesn't touch it.
+name: US relay
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Server-side dry run of the manifest, no rollout
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: us-relay
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./internal/relay/ ./cmd/usrelay/ && go test ./internal/relay/ -count=1
+
+  deploy:
+    needs: test
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Build and deploy
+        env:
+          INSTANCE: ${{ vars.SYN_INSTANCE }}
+          RELAY_HOST: ${{ vars.RELAY_HOST || 'relay.heros-agent.space' }}
+          REGION: us-east-1
+          AWS_PAGER: ""
+        run: deploy/us-relay/deploy.sh ${{ inputs.dry_run && '--dry-run' || '' }}

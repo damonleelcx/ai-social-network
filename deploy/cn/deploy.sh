@@ -23,6 +23,15 @@ if ! "${SSH[@]}" "k3s ctr images ls -q | grep -qx '$IMAGE'"; then
 fi
 echo "image $IMAGE"
 
+# The keys the synagent secret must hold. Only names are checked and printed; values stay on
+# the node. SYN_RELAY_SECRET is required by the config (SYN_RELAY_URL is set): without it the
+# pods would not start. The Google ones only turn features off when missing.
+"${SSH[@]}" 'set -e; missing=""; for k in SYN_DATABASE_URL SYN_MONGO_URL SYN_LLM_API_KEY SYN_RELAY_SECRET; do
+    [ -n "$(k3s kubectl -n synagent get secret synagent -o jsonpath="{.data.$k}" 2>/dev/null)" ] || missing="$missing $k"; done
+  for k in SYN_GOOGLE_CLIENT_ID SYN_GOOGLE_PLAY_SERVICE_ACCOUNT; do
+    [ -n "$(k3s kubectl -n synagent get secret synagent -o jsonpath="{.data.$k}" 2>/dev/null)" ] || echo "warning: synagent secret has no $k (that feature stays off)" >&2; done
+  [ -z "$missing" ] || { echo "the synagent secret lacks:$missing" >&2; exit 1; }'
+
 OUT=$(mktemp)
 trap 'rm -f "$OUT"' EXIT
 for f in deploy/k8s/00-namespace.yaml deploy/cn/20-config.yaml deploy/k8s/30-databases.yaml deploy/cn/40-app.yaml deploy/cn/50-caddy.yaml; do

@@ -28,6 +28,8 @@ INSTANCE=i-05f4712279b04fac5 deploy/ci/bootstrap-github-role.sh
 
 The role can run any command as root on that instance, because that's how deploying works here, and the node also runs other things. Anyone who can merge into main can use it, so protect main.
 
+**US relay and the China copy.** The relay for the China copy deploys on its own, by hand, from the **US relay** workflow (same role and variables; `RELAY_HOST` optional). The China copy deploys with `deploy/cn/deploy.sh`. Once the US copy's accounts have moved to China, set the variable `US_APP_RETIRED=true` so merges stop redeploying the full US copy. See [`play-china-relay.md`](play-china-relay.md).
+
 **Mini program.** It needs the registered mini program from [`weixin/README.md`](../weixin/README.md) first. In the WeChat console, under development settings:
 
 1. Generate a code upload key, and store it as the `WEIXIN_UPLOAD_KEY` secret.

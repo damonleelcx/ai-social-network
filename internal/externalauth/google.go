@@ -21,7 +21,8 @@ type Google struct {
 	// ClientID is the OAuth web client id the app asks for tokens with. A token issued to
 	// any other app is refused.
 	ClientID string
-	// CertsURL is for tests. Empty means Google itself.
+	// CertsURL is where the keys come from: the US relay on the China copy, a fake in tests.
+	// Empty means Google itself.
 	CertsURL string
 	HTTP     *http.Client
 

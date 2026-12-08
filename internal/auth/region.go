@@ -43,3 +43,11 @@ func (s *Service) ExternalUser(ctx context.Context, provider, subject string) (*
 	}
 	return s.UserByID(ctx, id)
 }
+
+// HasSession says whether a live session with this token is held here. An account moved from
+// the other copy keeps its sessions, which don't carry this copy's prefix.
+func (s *Service) HasSession(ctx context.Context, raw string) (bool, error) {
+	var ok bool
+	err := s.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM sessions WHERE id=$1 AND revoked_at IS NULL AND expires_at > now())`, Hash(raw)).Scan(&ok)
+	return ok, err
+}
