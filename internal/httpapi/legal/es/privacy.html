@@ -1,11 +1,12 @@
 <h1>Política de privacidad</h1>
-<p class="meta">Última actualización: 19 de noviembre de 2026</p>
+<p class="meta">Última actualización: 8 de diciembre de 2026</p>
 <p>Esta política explica qué datos personales recopila Heros Agents ("nosotros") a través de la aplicación Suki y de este sitio web, cómo los usamos, quién los recibe y qué opciones tienes. Las preguntas y solicitudes deben dirigirse a <a href="mailto:support@heros-agent.space">support@heros-agent.space</a>.</p>
 
 <h2>Resumen</h2>
 <ul>
 <li>No vendemos tus datos personales, no mostramos anuncios ni usamos rastreadores publicitarios o analíticos en la aplicación.</li>
-<li>Tus mensajes, tu perfil y tus fotos son procesados por un proveedor de modelos de IA en China para que Suki pueda funcionar y para que el contenido pueda moderarse.</li>
+<li>Tu cuenta, tu perfil, tus fotos y tus conversaciones se almacenan en nuestros servidores de Alibaba Cloud en Hangzhou, en China continental. Tus mensajes, tu perfil y tus fotos son procesados por un proveedor de modelos de IA en China para que Suki pueda funcionar y para que el contenido pueda moderarse.</li>
+<li>Un servicio nuestro en Estados Unidos, en Amazon Web Services, transmite las verificaciones de inicio de sesión con Google y de compras de Google Play, las notificaciones push y nuestros correos electrónicos de la cuenta. No los almacena.</li>
 <li>Los comentarios de otras personas después de las citas pueden influir en a quién se te presenta. Estas evaluaciones internas no se muestran en la aplicación.</li>
 <li>Puedes eliminar tu cuenta y exportar gran parte de tus datos en Ajustes.</li>
 </ul>
@@ -63,22 +64,32 @@
 <h2>Proveedores de servicios</h2>
 <table>
 <tr><th>Proveedor</th><th>Finalidad</th><th>Datos</th></tr>
-<tr><td>Alibaba Cloud (Pekín, China)</td><td>Modelos de IA (Qwen) que hacen funcionar a Suki, el emparejamiento, el asesoramiento, la moderación, la revisión de fotos y la verificación facial, y que dibujan las imágenes de planes y viajes</td><td>Mensajes a Suki, mensajes entre matches, datos del perfil y fotos, el selfi de la verificación facial; para las imágenes, solo una escena resumida y la ciudad (por ejemplo, "cena de hotpot, Seúl"), nunca las palabras, fotos ni la identidad de nadie</td></tr>
-<tr><td>Amazon Web Services (Estados Unidos)</td><td>Alojamiento, almacenamiento de fotos y copias de seguridad</td><td>Todos los datos descritos en esta política</td></tr>
+<tr><td>Alibaba Cloud (Hangzhou, China)</td><td>Alojamiento: nuestros servidores, bases de datos, almacenamiento de fotos y copias de seguridad</td><td>Todos los datos descritos en esta política</td></tr>
+<tr><td>Tencent Cloud (China): modelos Hunyuan a través de TokenHub</td><td>Modelos de IA que hacen funcionar a Suki, el emparejamiento, el asesoramiento, la moderación, la revisión de fotos y la verificación facial, que dibujan las imágenes de planes y viajes, y que ponen voz a las respuestas de Suki cuando las reproduces o activas la reproducción automática</td><td>Mensajes a Suki, mensajes entre matches, datos del perfil y fotos, el selfi de la verificación facial; para las imágenes, solo una escena resumida y la ciudad (por ejemplo, "cena de hotpot, Seúl"), nunca las palabras, fotos ni la identidad de nadie; para la voz, el texto de la respuesta de Suki</td></tr>
+<tr><td>Amazon Web Services (Estados Unidos)</td><td>Nuestro relé, que transmite a sus destinos las verificaciones de las claves de inicio de sesión de Google, las verificaciones de compras de Google Play y las notificaciones push, y nuestro servidor de correo, por el que pasan los correos electrónicos de la cuenta antes de que Amazon SES los envíe. En el relé no se almacena nada. El servidor de correo puede retener un correo saliente durante unos días mientras se reintenta la entrega.</td><td>Las claves públicas de inicio de sesión de Google; los tokens de compra de Google Play; los tokens de dispositivo con el título y el texto de cada notificación; los correos electrónicos que te enviamos, incluida tu dirección de correo electrónico</td></tr>
 <tr><td>Tencent (WeChat)</td><td>Inicio de sesión en el miniprograma con WeChat</td><td>Un código de inicio de sesión, que WeChat intercambia por tu identificador para el miniprograma. Conservamos ese identificador junto con tu cuenta.</td></tr>
 <tr><td>Tenpay (WeChat Pay)</td><td>Cobro cuando compras créditos en el miniprograma de WeChat</td><td>Tu identificador de WeChat para el miniprograma y el paquete que compras</td></tr>
-<tr><td>Google</td><td>Inicio de sesión en la aplicación de Android con Google</td><td>El identificador de tu cuenta de Google, tu nombre y tu dirección de correo electrónico verificada, que conservamos junto con tu cuenta</td></tr>
-<tr><td>Google Play</td><td>Cobro cuando compras créditos en la aplicación de Android desde Google Play</td><td>Un código unidireccional de tu cuenta y el paquete que compras</td></tr>
+<tr><td>Google</td><td>Inicio de sesión en la aplicación de Android con Google</td><td>El identificador de tu cuenta de Google, tu nombre y tu dirección de correo electrónico verificada, que conservamos junto con tu cuenta. La verificación que hace nuestro servidor de tu inicio de sesión con Google pasa por nuestro relé en Estados Unidos.</td></tr>
+<tr><td>Google Play</td><td>Cobro cuando compras créditos en la aplicación de Android desde Google Play</td><td>Un código unidireccional de tu cuenta y el paquete que compras. Nuestras verificaciones de compras pasan por nuestro relé en Estados Unidos.</td></tr>
 <tr><td>Stripe</td><td>Cobro cuando compras créditos</td><td>Los datos de pago que introduces en la página de Stripe y el paquete que compras</td></tr>
-<tr><td>Fish Audio</td><td>La voz de Suki, solo cuando la reproduces o activas la reproducción automática</td><td>El texto de la respuesta de Suki. Con el plan que usamos, Fish Audio puede utilizarlo para mejorar sus modelos, por lo que puedes dejar la voz desactivada en Ajustes.</td></tr>
-<tr><td>Expo, Apple y Google</td><td>Notificaciones push</td><td>Token del dispositivo, título y texto de la notificación, y la pantalla que se debe abrir. Las notificaciones no contienen el texto de los mensajes, aunque una notificación de match puede incluir el nombre de la otra persona.</td></tr>
-<tr><td>Servicios de OpenStreetMap, incluidos Nominatim, Komoot Photon y servidores públicos de Overpass</td><td>Localización de tu ciudad y de lugares para citas</td><td>Nombre de la ciudad o coordenadas y tipo de lugar. Estas solicitudes se realizan desde nuestro servidor y no incluyen tu nombre.</td></tr>
+<tr><td>Expo, Apple y Google</td><td>Notificaciones push, enviadas a través de nuestro relé en Estados Unidos</td><td>Token del dispositivo, título y texto de la notificación, y la pantalla que se debe abrir. Las notificaciones no contienen el texto de los mensajes, aunque una notificación de match puede incluir el nombre de la otra persona.</td></tr>
+<tr><td>Servicios de OpenStreetMap: Komoot Photon y servidores públicos de Overpass</td><td>Localización de tu ciudad y de lugares para citas</td><td>Nombre de la ciudad o coordenadas y tipo de lugar. Estas solicitudes se realizan desde nuestro servidor y no incluyen tu nombre.</td></tr>
 <tr><td>GitHub</td><td>Búsqueda y descarga de nuevas versiones de la aplicación</td><td>Tu dirección IP y los datos de tu dispositivo, enviados por tu dispositivo cuando solicita la versión más reciente. Ningún dato de la cuenta</td></tr>
 <tr><td>Proveedores de correo de los destinatarios de los correos electrónicos</td><td>Entrega de los correos electrónicos de la cuenta</td><td>Tu dirección de correo electrónico y el mensaje que te enviamos</td></tr>
 </table>
 
 <h2>Transferencias internacionales</h2>
-<p>Almacenamos los datos en Estados Unidos y enviamos a China los datos indicados más arriba para su procesamiento mediante IA. Es posible que estos países no tengan las mismas leyes de protección de datos que el lugar donde vives, y que sus autoridades puedan solicitar acceso a los datos conforme a la legislación local. Al usar el Servicio, entiendes que tus datos se procesan en estos países. Cuando la ley lo exija, aplicaremos las garantías adecuadas para estas transferencias.</p>
+<p>Almacenamos y procesamos tus datos en China continental, en nuestros servidores de Alibaba Cloud en Hangzhou y con nuestro proveedor de modelos de IA, Tencent Cloud. Algunos datos pasan por Estados Unidos de camino a Google, Apple, Expo y los proveedores de correo, a través de nuestro relé y nuestro servidor de correo descritos más arriba.</p>
+<p>El traslado a China entra en vigor el 8 de diciembre de 2026. Si usabas Suki antes de esa fecha, tu cuenta estaba almacenada en Estados Unidos y se traslada a China en esa fecha.</p>
+<p>Si vives en el EEE, el Reino Unido o Suiza, la base jurídica para transferir tus datos a China es tu consentimiento explícito, que te pedimos en la aplicación antes del traslado. Si no das tu consentimiento, puedes exportar tus datos y eliminar tu cuenta.</p>
+<p>Es posible que China y Estados Unidos no tengan las mismas leyes de protección de datos que el lugar donde vives, y que sus autoridades puedan solicitar acceso a los datos conforme a la legislación local, incluidas las leyes de China sobre seguridad nacional y sobre datos. Cuando la ley lo exija, aplicaremos las garantías adecuadas para estas transferencias.</p>
+<p><strong>Para usuarios en Corea:</strong> conforme a la Ley de Protección de Información Personal (PIPA), te informamos de lo siguiente sobre la transferencia de tu información personal al extranjero.</p>
+<ul>
+<li><strong>Países y destinatarios:</strong> China (Alibaba Cloud, para el alojamiento y el almacenamiento; Tencent Cloud, para el procesamiento mediante IA) y Estados Unidos (Amazon Web Services, para nuestro relé y nuestro servidor de correo).</li>
+<li><strong>Datos transferidos:</strong> a China, todos los datos descritos en esta política; a través de Estados Unidos, los datos indicados para Amazon Web Services en "Proveedores de servicios".</li>
+<li><strong>Momento y forma:</strong> de forma continua, mediante conexiones de red cifradas, mientras usas el Servicio.</li>
+<li><strong>Conservación:</strong> según lo descrito en <a href="#retention">"Cuánto tiempo conservamos los datos"</a>.</li>
+</ul>
 
 <h2 id="retention">Cuánto tiempo conservamos los datos</h2>
 <table>
@@ -91,6 +102,7 @@
 <tr><td>Otros registros</td><td>Los registros de inicios de sesión fallidos y los comentarios que nos envíes pueden conservarse por motivos de seguridad y soporte. Es posible que las notificaciones ya enviadas a otras personas sigan mencionándote.</td></tr>
 </table>
 <p>Eliminar tu cuenta también elimina tus conversaciones con tus matches, para ambas personas.</p>
+<p>Nuestro relé en Estados Unidos no almacena nada de lo que pasa por él. Nuestro servidor de correo allí puede retener un correo saliente durante unos días mientras se reintenta la entrega.</p>
 
 <h2>Tus opciones y derechos</h2>
 <p>En la aplicación puedes:</p>
@@ -105,7 +117,7 @@
 <p>Según el lugar donde vivas, también puedes tener derecho a acceder a tus datos, corregirlos, eliminarlos o recibir una copia de ellos, a oponerte a determinados tratamientos o a restringirlos, a retirar tu consentimiento y a no ser objeto de determinadas decisiones automatizadas. Para ejercer estos derechos, escribe a <a href="mailto:support@heros-agent.space">support@heros-agent.space</a> desde la dirección de correo electrónico de tu cuenta, o indícanos el nombre de tu cuenta si iniciaste sesión con WeChat. Es posible que necesitemos confirmar que eres tú, y no te trataremos de forma diferente por solicitarlo. También puedes presentar una reclamación ante la autoridad de protección de datos de tu localidad.</p>
 
 <h2>Seguridad</h2>
-<p>Las conexiones al Servicio usan HTTPS. Las contraseñas, en las cuentas que tienen una, se almacenan como hashes Argon2id, los tokens de sesión se almacenan como hashes y las fotos se guardan en un bucket de almacenamiento privado con cifrado en reposo. El acceso a los sistemas de producción está restringido. Ningún sistema es completamente seguro, así que, si usas una contraseña, procura que sea única. Si una brecha de seguridad afecta a tus datos, te lo notificaremos a ti y a las autoridades según lo exija la ley.</p>
+<p>Las conexiones al Servicio usan HTTPS, incluidas las conexiones firmadas y cifradas entre nuestros servidores en China y nuestro relé en Estados Unidos. Las contraseñas, en las cuentas que tienen una, se almacenan como hashes Argon2id, los tokens de sesión se almacenan como hashes y las fotos se guardan en un almacenamiento privado en nuestros servidores. El acceso a los sistemas de producción está restringido. Ningún sistema es completamente seguro, así que, si usas una contraseña, procura que sea única. Si una brecha de seguridad afecta a tus datos, te lo notificaremos a ti y a las autoridades según lo exija la ley.</p>
 
 <h2>Menores</h2>
 <p>Suki es solo para adultos de 18 años o más. No recopilamos a sabiendas datos de nadie menor de esa edad. Si crees que un menor está usando el Servicio, escríbenos, y dejaremos la cuenta en suspenso y eliminaremos sus datos según corresponda.</p>
