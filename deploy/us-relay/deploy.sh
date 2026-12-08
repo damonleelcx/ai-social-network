@@ -44,7 +44,7 @@ for f in "${files[@]}"; do
   sed -E -e "s#^([[:space:]]*image:[[:space:]]*)SYN_RELAY_IMAGE[[:space:]]*\$#\1${IMAGE}#" -e "s#RELAY_HOST#${HOST}#g" "$f" | tr -d '\r'
   printf '\n'
 done > "$OUT"
-grep -Eq "SYN_RELAY_IMAGE|RELAY_HOST" "$OUT" && { echo "unsubstituted placeholder" >&2; exit 1; }
+grep -v '^[[:space:]]*#' "$OUT" | grep -Eq "SYN_RELAY_IMAGE|RELAY_HOST" && { echo "unsubstituted placeholder" >&2; exit 1; }
 
 if [ "$DRY" = "--dry-run" ]; then
   node 'k3s kubectl apply --dry-run=server -f -' < "$OUT"
