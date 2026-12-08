@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REGION=${REGION:-us-east-1}
-ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+ACCOUNT=$(aws sts get-caller-identity --query Account --output text | tr -cd '0-9')  # Windows aws CLI adds CR
 REG="$ACCOUNT.dkr.ecr.$REGION.amazonaws.com"
 [ -z "$(git status --porcelain -- cmd internal go.mod go.sum Dockerfile deploy)" ] || { echo "commit first: the image is tagged with HEAD" >&2; exit 1; }
 TAG=$(git rev-parse --short HEAD)
@@ -12,6 +12,6 @@ aws ecr get-login-password --region "$REGION" | docker login --username AWS --pa
 if ! aws ecr describe-images --repository-name synagent --image-ids imageTag="$TAG" --region "$REGION" >/dev/null 2>&1; then
   docker buildx build --platform linux/arm64 --provenance=false --sbom=false -t "$REG/synagent:$TAG" --push .
 fi
-DIGEST=$(aws ecr describe-images --repository-name synagent --image-ids imageTag="$TAG" --region "$REGION" --query 'imageDetails[0].imageDigest' --output text)
+DIGEST=$(aws ecr describe-images --repository-name synagent --image-ids imageTag="$TAG" --region "$REGION" --query 'imageDetails[0].imageDigest' --output text | tr -cd 'a-z0-9:')
 echo "image $REG/synagent@$DIGEST ($TAG)"
 exec deploy/deploy.sh "$REG/synagent@$DIGEST" "${1:-}"
