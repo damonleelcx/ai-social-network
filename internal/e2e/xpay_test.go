@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/damonleelcx/ai-social-network/internal/billing"
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 )
 
 func hmacOf(key, msg string) string {
@@ -99,6 +100,7 @@ func TestWeChatVirtualPaymentAddsCredits(t *testing.T) {
 	e.billing.XPay = x
 
 	a := e.signup(t, "Ada", "ada@example.com")
+	a.header = http.Header{edition.Header: {"china"}} // WeChat Pay is the mini program's
 	a.verify()
 	var st billing.Status
 	balance := func() int {
@@ -226,6 +228,7 @@ func TestWeChatVirtualPaymentAddsCredits(t *testing.T) {
 	orders[o2.Order] = 2
 	mu.Unlock()
 	b := e.signup(t, "Bo", "bo@example.com")
+	b.header = http.Header{edition.Header: {"china"}} // WeChat Pay is the mini program's
 	b.verify()
 	b.do("POST", "/v1/credits/wechat/virtual/check", map[string]any{"order": o2.Order}, 422, nil)
 	a.do("POST", "/v1/credits/wechat/virtual/check", map[string]any{"order": o2.Order}, 200, &check)

@@ -32,14 +32,13 @@ import (
 	"github.com/damonleelcx/ai-social-network/internal/config"
 	"github.com/damonleelcx/ai-social-network/internal/dating"
 	"github.com/damonleelcx/ai-social-network/internal/db"
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	"github.com/damonleelcx/ai-social-network/internal/engine"
 	"github.com/damonleelcx/ai-social-network/internal/externalauth"
 	"github.com/damonleelcx/ai-social-network/internal/httpapi"
-	"github.com/damonleelcx/ai-social-network/internal/i18n"
 	"github.com/damonleelcx/ai-social-network/internal/llm"
 	"github.com/damonleelcx/ai-social-network/internal/mail"
 	"github.com/damonleelcx/ai-social-network/internal/notify"
-	"github.com/damonleelcx/ai-social-network/internal/persona"
 	"github.com/damonleelcx/ai-social-network/internal/photostore"
 	"github.com/damonleelcx/ai-social-network/internal/places"
 	"github.com/damonleelcx/ai-social-network/internal/relay"
@@ -69,10 +68,19 @@ func run(mode string) error {
 	if err != nil {
 		return err
 	}
+	// Google, Expo and (on the China copy) email: directly or through the US relay.
+	outbound, err := outboundClient(cfg)
+	if err != nil {
+		return err
+	}
 	var mailer mail.Mailer = mail.Log{}
-	if cfg.MailEnabled() {
+	switch {
+	case cfg.MailViaRelay:
+		// The relay hands it to the AWS cluster's mail server, from the support address.
+		mailer = &relay.Mailer{Client: outbound, URL: cfg.RelayURL + relay.PathMail}
+	case cfg.MailEnabled():
 		mailer = &mail.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Pass: cfg.SMTPPass, From: cfg.SMTPFrom, ReplyTo: cfg.SMTPReplyTo}
-	} else {
+	default:
 		slog.Warn("MAIL_DISABLED: emails are logged, not sent")
 	}
 	if mode == "mailcheck" {
@@ -83,9 +91,10 @@ func run(mode string) error {
 		return s.Check(ctx)
 	}
 	if cfg.Region == "cn" {
-		// The China copy: finding company, in every language (server text and Suki's instructions).
-		i18n.UseChinaEdition()
-		persona.ChinaEdition = true
+		// The China copy: accounts made before editions were recorded came from the mini program,
+		// so they are the China edition (finding company). Each account's edition decides Suki's
+		// persona and wording for it; each request's, the pages and payments (internal/edition).
+		edition.AccountDefault = edition.China
 	}
 	pool, err := db.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
@@ -151,11 +160,6 @@ func run(mode string) error {
 		slog.Error("wechat virtual payment is off", "err", err)
 	} else {
 		bill.XPay = xp
-	}
-	// Google and Expo, directly or through the US relay (the China copy, which can't reach them).
-	outbound, err := outboundClient(cfg)
-	if err != nil {
-		return err
 	}
 	if gp, err := billing.NewGooglePlay(cfg.GooglePlayPackage, cfg.GooglePlayServiceAccount); err != nil {
 		slog.Error("google play billing is off", "err", err)

@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/damonleelcx/ai-social-network/internal/dating"
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	"github.com/damonleelcx/ai-social-network/internal/engine"
 	"github.com/damonleelcx/ai-social-network/internal/hidden"
 	"github.com/damonleelcx/ai-social-network/internal/i18n"
@@ -116,8 +117,8 @@ func registerTools() {
 						if err != nil {
 							return nil, err
 						}
-						p.PitchViewer = i18n.T(d.Dating.Lang(ctx, env.UserID), closeFitPitch, "city", v.CityName)
-						p.PitchCandidate = i18n.T(d.Dating.Lang(ctx, p.CandidateID), closeFitPitch, "city", v.CityName)
+						p.PitchViewer = i18n.TFor(edition.Of(ctx, d.Pool, env.UserID), d.Dating.Lang(ctx, env.UserID), closeFitPitch, "city", v.CityName)
+						p.PitchCandidate = i18n.TFor(edition.Of(ctx, d.Pool, p.CandidateID), d.Dating.Lang(ctx, p.CandidateID), closeFitPitch, "city", v.CityName)
 					}
 					id, _, err := d.Dating.Publish(ctx, env.UserID, p.CandidateID, p.PitchViewer, p.PitchCandidate, p.Shared, env.GoalID)
 					if err != nil {
@@ -331,7 +332,7 @@ Do not comment on or assess attractiveness, body, race or anything about how the
 		}
 	case "rejected":
 		cards := []map[string]any{{"kind": "photo_upload"}}
-		if err := d.Dating.PostFromSuki(ctx, userID, i18n.T(d.Dating.Lang(ctx, userID), "I can't use that photo. {reason} Want to try another?", "reason", i18n.T(d.Dating.Lang(ctx, userID), reason)), "pouty", cards, "photo-no:"+env.Subject); err != nil {
+		if err := d.Dating.PostFromSuki(ctx, userID, i18n.TFor(edition.Of(ctx, d.Pool, userID), d.Dating.Lang(ctx, userID), "I can't use that photo. {reason} Want to try another?", "reason", i18n.TFor(edition.Of(ctx, d.Pool, userID), d.Dating.Lang(ctx, userID), reason)), "pouty", cards, "photo-no:"+env.Subject); err != nil {
 			return nil, err
 		}
 	case "review":

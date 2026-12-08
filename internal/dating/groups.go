@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/damonleelcx/ai-social-network/internal/chatstore"
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	"github.com/damonleelcx/ai-social-network/internal/i18n"
 	"github.com/damonleelcx/ai-social-network/internal/moderation"
 	"github.com/damonleelcx/ai-social-network/internal/notify"
@@ -160,13 +161,15 @@ func (s *Service) joinGroup(ctx context.Context, requestID, userID string) error
 	}
 	card := []map[string]any{{"kind": "group", "request_id": requestID}}
 	lang := s.Lang(ctx, userID)
-	body := i18n.T(lang, "You're in! The group chat for {plan} is open: say hi and sort out the details together. For a first meet-up, pick somewhere public and tell a friend.",
-		"plan", i18n.T(lang, buddyKindNames[kind]))
+	ed := edition.Of(ctx, s.Pool, userID)
+	body := i18n.TFor(ed, lang, "You're in! The group chat for {plan} is open: say hi and sort out the details together. For a first meet-up, pick somewhere public and tell a friend.",
+		"plan", i18n.TFor(ed, lang, buddyKindNames[kind]))
 	if err := s.PostFromSuki(ctx, userID, body, "happy", card, "group-in:"+requestID+":"+key); err != nil {
 		slog.Error("group join announce", "err", err)
 	}
 	lang = s.Lang(ctx, owner)
-	body = i18n.T(lang, "{name} joined your group for {plan}. {n} going so far.", "name", name, "plan", i18n.T(lang, buddyKindNames[kind]), "n", fmt.Sprint(going))
+	ed = edition.Of(ctx, s.Pool, owner)
+	body = i18n.TFor(ed, lang, "{name} joined your group for {plan}. {n} going so far.", "name", name, "plan", i18n.TFor(ed, lang, buddyKindNames[kind]), "n", fmt.Sprint(going))
 	if err := s.PostFromSuki(ctx, owner, body, "happy", card, "group-joined:"+requestID+":"+key); err != nil {
 		slog.Error("group join announce", "err", err)
 	}
@@ -228,7 +231,8 @@ func (s *Service) groupCalledOff(ctx context.Context, requestID, ownerID, kind s
 			continue
 		}
 		lang := s.Lang(ctx, id)
-		body := i18n.T(lang, "{name} called off the group plan for {plan}. Want me to look for something else?", "name", name, "plan", i18n.T(lang, buddyKindNames[kind]))
+		ed := edition.Of(ctx, s.Pool, id)
+		body := i18n.TFor(ed, lang, "{name} called off the group plan for {plan}. Want me to look for something else?", "name", name, "plan", i18n.TFor(ed, lang, buddyKindNames[kind]))
 		if err := s.PostFromSuki(ctx, id, body, "calm", nil, "group-off:"+requestID+":"+id); err != nil {
 			slog.Error("group off announce", "err", err)
 		}

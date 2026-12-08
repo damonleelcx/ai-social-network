@@ -6,12 +6,14 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
 	"io"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -20,6 +22,8 @@ import (
 	"github.com/damonleelcx/ai-social-network/internal/billing"
 	"github.com/damonleelcx/ai-social-network/internal/config"
 	"github.com/damonleelcx/ai-social-network/internal/externalauth"
+	"github.com/damonleelcx/ai-social-network/internal/mail"
+	"github.com/damonleelcx/ai-social-network/internal/mail/mailtest"
 	"github.com/damonleelcx/ai-social-network/internal/notify"
 	"github.com/damonleelcx/ai-social-network/internal/relay"
 )
@@ -203,6 +207,23 @@ func TestPlayAppThroughUSRelay(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Fatalf("no %q among the calls that went out:\n%s", want, got)
 		}
+	}
+
+	// 4. Email: the China copy's mail goes through the relay to the AWS mail server, from the
+	// support address only.
+	smtp := mailtest.Start(t, "mail.heros-agent.space", "support@heros-agent.space", "mail-password")
+	rs.Mail = &mail.SMTP{Host: "mail.heros-agent.space", Port: 587, Addr: smtp.Addr, User: "support@heros-agent.space", Pass: "mail-password",
+		From: "support@heros-agent.space", TLS: &tls.Config{RootCAs: smtp.Roots, MinVersion: tls.VersionTLS12}}
+	t.Setenv("SYN_MAIL_VIA_RELAY", "true")
+	if cfg, err = config.Load(); err != nil || !cfg.MailViaRelay {
+		t.Fatalf("mail via relay: %v", err)
+	}
+	e.auth.Mailer = &relay.Mailer{Client: outbound, URL: cfg.RelayURL + relay.PathMail}
+	var su authReply
+	(&client{t: t, e: e}).do("POST", "/v1/auth/signup", map[string]any{"email": "mia@example.com", "password": "correct horse battery", "name": "Mia", "accept_terms": true}, 201, &su)
+	got2 := smtp.Messages()
+	if len(got2) != 1 || got2[0].From != "support@heros-agent.space" || got2[0].To[0] != "mia@example.com" || !regexp.MustCompile(`\b\d{6}\b`).MatchString(got2[0].Data) {
+		t.Fatalf("the verification email through the relay: %+v", got2)
 	}
 
 	// And the relay is no open door: unsigned, nothing gets through.

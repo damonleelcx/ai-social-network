@@ -1,6 +1,6 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-const DEFAULT_API = 'https://match.heros-agent.space';
+const DEFAULT_API = 'https://suki.zhiyuwujie.top';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   // Set by hand once an EAS project exists. Without it the app simply doesn't

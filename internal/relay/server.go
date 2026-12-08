@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/damonleelcx/ai-social-network/internal/mail"
 )
 
 // Upstreams are where the relay's calls go. Only tests change them.
@@ -49,6 +51,9 @@ type Server struct {
 	MaxSkew   time.Duration
 	Upstreams Upstreams
 	Client    *http.Client
+	// Mail is the AWS cluster's mail server, signed in as the one address mail goes out from.
+	// Nil turns the mail route off.
+	Mail *mail.SMTP
 
 	now    func() time.Time
 	mu     sync.Mutex
@@ -87,9 +92,10 @@ type route struct {
 	upstream    string
 	contentType string // required on a request with a body
 	passAuth    bool   // forward the caller's Authorization (the Play API's access token)
+	mail        bool   // handled here: hand an email to the mail server
 }
 
-// match is the allowlist: these four calls, and nothing else.
+// match is the allowlist: these calls, and nothing else.
 func (s *Server) match(r *http.Request) (*route, int) {
 	path := r.URL.EscapedPath()
 	switch path {
@@ -99,6 +105,8 @@ func (s *Server) match(r *http.Request) (*route, int) {
 		return &route{name: "token", method: http.MethodPost, upstream: s.Upstreams.Token, contentType: "application/x-www-form-urlencoded"}, 0
 	case PathPush:
 		return &route{name: "push", method: http.MethodPost, upstream: s.Upstreams.Push, contentType: "application/json"}, 0
+	case PathMail:
+		return &route{name: "mail", method: http.MethodPost, contentType: "application/json", mail: true}, 0
 	}
 	m := rePlay.FindStringSubmatch(path)
 	if m == nil {
@@ -225,6 +233,15 @@ func (s *Server) relay(w http.ResponseWriter, r *http.Request) {
 			refuse(w, http.StatusUnsupportedMediaType, "content type")
 			return
 		}
+	}
+	if rt.mail {
+		code, why := s.sendMail(w, body)
+		if code != http.StatusOK {
+			refuse(w, code, why)
+			return
+		}
+		slog.Info("relay", "route", rt.name, "status", code, "ms", time.Since(start).Milliseconds())
+		return
 	}
 	auth := ""
 	if rt.passAuth {

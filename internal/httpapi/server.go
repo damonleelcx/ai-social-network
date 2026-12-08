@@ -26,6 +26,7 @@ import (
 	"github.com/damonleelcx/ai-social-network/internal/billing"
 	"github.com/damonleelcx/ai-social-network/internal/chatstore"
 	"github.com/damonleelcx/ai-social-network/internal/dating"
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	"github.com/damonleelcx/ai-social-network/internal/engine"
 	"github.com/damonleelcx/ai-social-network/internal/externalauth"
 	"github.com/damonleelcx/ai-social-network/internal/i18n"
@@ -481,7 +482,15 @@ func (s *Server) Handler() http.Handler {
 
 	m.HandleFunc("POST /internal/peer/email", s.peerOnly(s.peerEmail))
 	m.HandleFunc("POST /internal/peer/session", s.peerOnly(s.peerSession))
-	return logRequests(s.readOnly(s.route(m)))
+	return logRequests(s.readOnly(withEdition(s.route(m))))
+}
+
+// withEdition records which edition the client is (internal/edition): its pages, how it pays, and
+// the edition of an account it makes.
+func withEdition(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(edition.WithClient(r.Context(), edition.FromRequest(r))))
+	})
 }
 
 // readOnly refuses anything that could change data, including what the other copy forwards,
@@ -1208,7 +1217,7 @@ func (s *Server) agentSend(w http.ResponseWriter, r *http.Request) {
 // ── Credits ──
 
 func (s *Server) creditStatus(w http.ResponseWriter, r *http.Request) {
-	st, err := s.Billing.Status(r.Context(), userOf(r).ID)
+	st, err := s.Billing.Status(r.Context(), userOf(r).ID, edition.Client(r.Context()))
 	if err != nil {
 		handleErr(w, r, err)
 		return
@@ -1312,7 +1321,7 @@ func (s *Server) announcePaid(r *http.Request, paid *billing.Paid) {
 	}
 	ctx := r.Context()
 	lang := s.Dating.Lang(ctx, paid.UserID)
-	body := i18n.T(lang, "Thanks! I added {credits} credits, so you have {balance} now.", "credits", strconv.Itoa(paid.Credits), "balance", strconv.Itoa(paid.Balance))
+	body := i18n.TFor(edition.Of(ctx, s.Pool, paid.UserID), lang, "Thanks! I added {credits} credits, so you have {balance} now.", "credits", strconv.Itoa(paid.Credits), "balance", strconv.Itoa(paid.Balance))
 	if err := s.Dating.PostFromSuki(ctx, paid.UserID, body, "happy", nil, "credits:"+strconv.Itoa(paid.Balance)+":"+strconv.Itoa(paid.Credits)); err != nil {
 		slog.Error("credits announce", "err", err)
 	}

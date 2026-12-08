@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/argon2"
 
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	mailer "github.com/damonleelcx/ai-social-network/internal/mail"
 )
 
@@ -186,8 +187,9 @@ func (s *Service) SignUp(ctx context.Context, email, password, name, lang string
 	}
 	var id string
 	err = pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `INSERT INTO users (email, password_hash, name, terms_accepted_at) VALUES ($1,$2,$3, now()) RETURNING id`,
-			email, HashPassword(password), name).Scan(&id)
+		// The account is the edition of the app it was made in (internal/edition).
+		err := tx.QueryRow(ctx, `INSERT INTO users (email, password_hash, name, terms_accepted_at, edition) VALUES ($1,$2,$3, now(), $4) RETURNING id`,
+			email, HashPassword(password), name, string(edition.Client(ctx))).Scan(&id)
 		if err != nil {
 			if strings.Contains(err.Error(), "23505") {
 				return ErrEmailTaken

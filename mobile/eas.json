@@ -9,7 +9,7 @@
     },
     "preview": {
       "distribution": "internal",
-      "env": { "EXPO_PUBLIC_API_URL": "https://match.heros-agent.space" },
+      "env": { "EXPO_PUBLIC_API_URL": "https://suki.zhiyuwujie.top" },
       "android": { "buildType": "apk" }
     },
     "production": {

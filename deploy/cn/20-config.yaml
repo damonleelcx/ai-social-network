@@ -1,5 +1,7 @@
 # The China copy (Alibaba Cloud, Hangzhou) at suki.zhiyuwujie.top. Same knobs as
-# deploy/k8s/20-config.yaml, minus what can't run from China (S3, the US mail relay).
+# deploy/k8s/20-config.yaml, minus what can't run from China (S3). What China can't reach goes
+# through the US relay (cmd/usrelay): Google, Expo push and mail. One server, two editions: the
+# mini program gets the China edition and every other app the global one (internal/edition).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -55,6 +57,9 @@ data:
   SYN_GOOGLE_PLAY_PACKAGE: "space.herosagent.synagent"
   # Push for the Play app, through the relay to Expo. The mini program doesn't use it.
   SYN_EXPO_PUSH_URL: "https://relay.heros-agent.space/expo/push"
+  # Email (verification codes, password resets, notifications) through the relay to the AWS mail
+  # server, from support@heros-agent.space: China has no mail server of its own.
+  SYN_MAIL_VIA_RELAY: "true"
   # Nominatim is blocked from China; cities come from Photon, which answers here.
   SYN_NOMINATIM_URL: "off"
 ---

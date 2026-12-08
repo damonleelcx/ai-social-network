@@ -6,6 +6,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 
 	"github.com/damonleelcx/ai-social-network/internal/chatstore"
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 )
 
 func TestDateNotesFollowTheReader(t *testing.T) {
@@ -23,7 +24,7 @@ func TestDateNotesFollowTheReader(t *testing.T) {
 
 	// The same stored messages read differently for two people on one match.
 	zh := stored()
-	localizeNotes(zh, "zh")
+	localizeNotes(zh, "zh", edition.Global)
 	if zh[0].Body != "就去 Cafe！那么，你们什么时候方便？" {
 		t.Errorf("zh venue: %q", zh[0].Body)
 	}
@@ -31,7 +32,7 @@ func TestDateNotesFollowTheReader(t *testing.T) {
 		t.Errorf("zh why: %q", zh[1].Body)
 	}
 	en := stored()
-	localizeNotes(en, "en")
+	localizeNotes(en, "en", edition.Global)
 	if en[0].Body != "It's Cafe! Now, when works for you both?" {
 		t.Errorf("en: %q", en[0].Body)
 	}

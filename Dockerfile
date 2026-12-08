@@ -26,7 +26,8 @@ COPY --from=webapp /out ./internal/httpapi/webapp
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/synagent ./cmd/synagent && \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/migrate-us-to-cn ./cmd/migrate-us-to-cn
 
-# The US relay: no web app, no database, one small binary.
+# The US relay: no web app, no database, one small binary. It is imported into the AWS node's
+# containerd by deploy/us-relay/deploy.sh, so no registry is involved.
 #   docker buildx build --platform linux/arm64 --target usrelay -t synagent-relay:dev --load .
 FROM --platform=$BUILDPLATFORM golang:1.26-bookworm AS relaybuild
 ARG TARGETOS=linux
@@ -35,7 +36,7 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd/usrelay ./cmd/usrelay
-COPY internal/relay ./internal/relay
+COPY internal ./internal
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/usrelay ./cmd/usrelay
 
 FROM gcr.io/distroless/static-debian12:nonroot AS usrelay

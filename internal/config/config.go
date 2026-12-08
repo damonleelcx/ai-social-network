@@ -98,6 +98,9 @@ type Config struct {
 	// With RelayURL set, each of those four URLs defaults to its relay path; an explicit one wins.
 	RelayURL    string
 	RelaySecret string
+	// MailViaRelay sends email through the relay to the AWS cluster's mail server (the China
+	// copy, which has none of its own) instead of SYN_SMTP_*.
+	MailViaRelay bool
 	// ReadOnly refuses every change (anything but GET, HEAD and OPTIONS) and runs no workers:
 	// the US copy while its accounts move to China.
 	ReadOnly bool
@@ -193,6 +196,7 @@ func Load() (Config, error) {
 		GooglePlayAPIURL:      os.Getenv("SYN_GOOGLE_PLAY_API_URL"),
 		RelayURL:              strings.TrimRight(os.Getenv("SYN_RELAY_URL"), "/"),
 		RelaySecret:           os.Getenv("SYN_RELAY_SECRET"),
+		MailViaRelay:          envBool("SYN_MAIL_VIA_RELAY", false),
 		ReadOnly:              envBool("SYN_READ_ONLY", false),
 		ICPBeian:              os.Getenv("SYN_ICP_BEIAN"),
 		ICPLicence:            os.Getenv("SYN_ICP_LICENCE"),
@@ -240,6 +244,9 @@ func Load() (Config, error) {
 	via(&c.GoogleTokenURL, "/google/token", "https://oauth2.googleapis.com/token")
 	via(&c.GooglePlayAPIURL, "", "https://androidpublisher.googleapis.com")
 	via(&c.ExpoPushURL, "/expo/push", "https://exp.host/--/api/v2/push/send")
+	if c.MailViaRelay && c.RelayURL == "" {
+		return c, fmt.Errorf("SYN_MAIL_VIA_RELAY needs SYN_RELAY_URL")
+	}
 	if c.RelayURL != "" && len(c.RelaySecret) < 32 {
 		return c, fmt.Errorf("SYN_RELAY_SECRET must be at least 32 characters when SYN_RELAY_URL is set")
 	}

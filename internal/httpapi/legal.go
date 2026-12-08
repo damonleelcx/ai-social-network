@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 )
 
 // The same theme choice as the landing page: their pick if they made one, else the system's.
@@ -73,13 +75,15 @@ func pickLegalLanguage(r *http.Request, languages []legalChrome) legalChrome {
 
 var legalLink = regexp.MustCompile(`href="/legal/[a-z-]+`)
 
-// legalPage serves a page in the language picked. Its links stay in that language.
-func legalPage(page string, china bool) http.HandlerFunc {
-	languages, dir := legalLanguages, "legal/"
-	if china {
-		languages, dir = chinaLegalLanguages, "legal-cn/"
-	}
+// legalPage serves a page in the language picked. Its links stay in that language, and in its
+// edition: withChina serves the China edition's pages to a client that says it is the China
+// edition (internal/edition), and everyone else the global ones.
+func legalPage(page string, withChina bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		languages, dir, keep := legalLanguages, "legal/", ""
+		if withChina && edition.FromRequest(r) == edition.China {
+			languages, dir, keep = chinaLegalLanguages, "legal-cn/", "&edition=china"
+		}
 		l := pickLegalLanguage(r, languages)
 		body, err := legalFiles.ReadFile(dir + l.code + "/" + page + ".html")
 		if err != nil {
@@ -91,8 +95,12 @@ func legalPage(page string, china bool) http.HandlerFunc {
 		if _, rest, ok := strings.Cut(text, "<h1>"); ok {
 			title, _, _ = strings.Cut(rest, "</h1>")
 		}
-		main := text + `<footer><a href="/">Suki</a><a href="/legal/terms">` + l.terms + `</a><a href="/legal/privacy">` + l.privacy + `</a><a href="/legal/delete-account">` + l.deleteAccount + `</a><a href="/legal/contact">` + l.contact + `</a>`
-		main = legalLink.ReplaceAllString(main, `$0?lang=`+l.code)
+		home := "/"
+		if keep != "" {
+			home = "/?edition=china"
+		}
+		main := text + `<footer><a href="` + home + `">Suki</a><a href="/legal/terms">` + l.terms + `</a><a href="/legal/privacy">` + l.privacy + `</a><a href="/legal/delete-account">` + l.deleteAccount + `</a><a href="/legal/contact">` + l.contact + `</a>`
+		main = legalLink.ReplaceAllString(main, `$0?lang=`+l.code+keep)
 		var out strings.Builder
 		out.WriteString(`<!doctype html><html lang="` + l.code + `"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>` + title + `</title>
 ` + themeScript + `<style>` + pageStyle + `</style><body>`)
@@ -102,11 +110,11 @@ func legalPage(page string, china bool) http.HandlerFunc {
 		out.WriteString(main)
 		out.WriteString(`<nav aria-label="Language">`)
 		for _, other := range languages {
-			out.WriteString(`<a href="/legal/` + page + `?lang=` + other.code + `" lang="` + other.code + `">` + other.name + `</a>`)
+			out.WriteString(`<a href="/legal/` + page + `?lang=` + other.code + keep + `" lang="` + other.code + `">` + other.name + `</a>`)
 		}
 		out.WriteString(`</nav></footer></body></html>`)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Vary", "Accept-Language")
+		w.Header().Set("Vary", "Accept-Language, X-Suki-Edition, User-Agent, Referer")
 		_, _ = w.Write([]byte(out.String()))
 	}
 }

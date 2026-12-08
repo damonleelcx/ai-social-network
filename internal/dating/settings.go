@@ -11,6 +11,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 
 	"github.com/damonleelcx/ai-social-network/internal/chatstore"
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	"github.com/damonleelcx/ai-social-network/internal/i18n"
 )
 
@@ -58,7 +59,7 @@ func (s *Service) Lang(ctx context.Context, userID string) string {
 
 // localizeNotes renders date notes for whoever is reading. Older notes have no template and
 // keep the English they were written in.
-func localizeNotes(ms []chatstore.Message, lang string) {
+func localizeNotes(ms []chatstore.Message, lang string, ed edition.Edition) {
 	for i := range ms {
 		note, ok := ms[i].Meta["note"].(string)
 		if !ok {
@@ -81,16 +82,16 @@ func localizeNotes(ms []chatstore.Message, lang string) {
 				vars[e.Key], _ = e.Value.(string)
 			}
 		}
-		ms[i].Body = renderNote(lang, note, vars)
+		ms[i].Body = renderNote(lang, ed, note, vars)
 	}
 }
 
-func renderNote(lang, note string, vars map[string]string) string {
+func renderNote(lang string, ed edition.Edition, note string, vars map[string]string) string {
 	kv := make([]string, 0, len(vars)*2)
 	for k, v := range vars {
-		kv = append(kv, k, i18n.T(lang, v))
+		kv = append(kv, k, i18n.TFor(ed, lang, v))
 	}
-	return i18n.T(lang, note, kv...)
+	return i18n.TFor(ed, lang, note, kv...)
 }
 
 func GetSettings(ctx context.Context, pool *pgxpool.Pool, userID string) map[string]any {

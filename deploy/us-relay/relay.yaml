@@ -1,42 +1,20 @@
 # The US relay (cmd/usrelay) for the China copy: Google sign-in keys, Google Play purchase checks
-# and Expo push, which mainland China can't reach. It holds no data and needs no database.
+# and Expo push, which mainland China can't reach, and its email, which goes out through this
+# cluster's mail server (heros/mail). It holds no data and needs no database.
 #
 # Its own namespace, so it stays when the synagent namespace (the full US copy) is removed.
 # Behind the node's Traefik and cert-manager, like the app was, at RELAY_HOST.
-# deploy/us-relay/deploy.sh fills in SYN_RELAY_IMAGE and RELAY_HOST.
+# deploy/us-relay/deploy.sh fills in SYN_RELAY_IMAGE and RELAY_HOST. Its secrets are plain
+# Kubernetes Secrets made on the node by deploy/us-relay/secrets.sh, and never appear here:
+#   relay       SYN_RELAY_SECRET         shared with the China copy's synagent secret
+#   relay-mail  SYN_RELAY_SMTP_PASSWORD  support@heros-agent.space's mail password, copied from
+#                                        the mail server's own secret (optional: no mail without it)
 apiVersion: v1
 kind: Namespace
 metadata:
   name: synagent-relay
   labels:
     pod-security.kubernetes.io/enforce: restricted
----
-# The shared secret, from AWS Secrets Manager (synagent/relay, property SYN_RELAY_SECRET), through
-# the External Secrets Operator and the node role, which may read synagent/* (bootstrap-aws.sh).
-# The China copy holds the same value as SYN_RELAY_SECRET in its synagent secret.
-apiVersion: external-secrets.io/v1
-kind: SecretStore
-metadata:
-  name: aws-secrets
-  namespace: synagent-relay
-spec:
-  provider:
-    aws:
-      service: SecretsManager
-      region: us-east-1
----
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: relay
-  namespace: synagent-relay
-spec:
-  refreshInterval: 1h
-  secretStoreRef: { name: aws-secrets, kind: SecretStore }
-  target: { name: relay, creationPolicy: Owner }
-  data:
-    - secretKey: SYN_RELAY_SECRET
-      remoteRef: { key: synagent/relay, property: SYN_RELAY_SECRET }
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -62,12 +40,20 @@ spec:
       containers:
         - name: relay
           image: SYN_RELAY_IMAGE
+          # Imported into the node's containerd by deploy.sh; never pulled.
+          imagePullPolicy: Never
           ports: [{ name: http, containerPort: 8080 }]
           env:
             - { name: SYN_RELAY_PLAY_PACKAGE, value: "space.herosagent.synagent" }
             - { name: SYN_RELAY_MAX_SKEW, value: "60s" }
+            # Mail: the cluster's docker-mailserver, STARTTLS checked against its public name, signed in
+            # as the support address, which is also the only From.
+            - { name: SYN_RELAY_SMTP_ADDR, value: "mail.heros.svc.cluster.local:587" }
+            - { name: SYN_RELAY_SMTP_HOST, value: "mail.heros-agent.space" }
+            - { name: SYN_RELAY_SMTP_USER, value: "support@heros-agent.space" }
           envFrom:
             - secretRef: { name: relay }
+            - secretRef: { name: relay-mail, optional: true }
           readinessProbe:
             httpGet: { path: /healthz, port: http }
             periodSeconds: 10
@@ -91,8 +77,9 @@ spec:
   selector: { app.kubernetes.io/name: synagent-relay }
   ports: [{ name: http, port: 80, targetPort: http }]
 ---
-# Out: DNS, and HTTPS to public addresses (Google, Expo) only. In: whatever Traefik sends; every
-# call but /healthz must carry the China copy's signature anyway.
+# Out: DNS, HTTPS to public addresses (Google, Expo), and mail submission to heros/mail only.
+# In: whatever Traefik sends; every call but /healthz must carry the China copy's signature anyway.
+# The mail server's own NetworkPolicy has to admit this namespace too: deploy.sh adds that rule.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -108,6 +95,11 @@ spec:
       ports:
         - { protocol: UDP, port: 53 }
         - { protocol: TCP, port: 53 }
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: heros } }
+          podSelector: { matchLabels: { app.kubernetes.io/name: mail } }
+      ports:
+        - { protocol: TCP, port: 587 }
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0

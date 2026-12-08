@@ -185,6 +185,13 @@ func TestMoveUSAccountsToChina(t *testing.T) {
 	if got := cn.one(t, `SELECT name FROM users WHERE id=$1`, ada); got != "Ada" {
 		t.Fatalf("Ada in China: %s", got)
 	}
+	// Moved accounts are the global edition; China's own keep theirs.
+	if got := cn.one(t, `SELECT edition FROM users WHERE id=$1`, ada); got != "global" {
+		t.Fatalf("Ada's edition: %s", got)
+	}
+	if got := cn.one(t, `SELECT edition FROM users WHERE id=$1`, chen); got != "<nil>" {
+		t.Fatalf("Chen's edition: %s", got)
+	}
 	if got := cn.one(t, `SELECT count(*)::text FROM users WHERE id=$1`, bea); got != "0" {
 		t.Fatal("Bea moved although China has her address")
 	}

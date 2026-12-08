@@ -8,9 +8,9 @@ import (
 	"strings"
 
 	"github.com/damonleelcx/ai-social-network/internal/dating"
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	"github.com/damonleelcx/ai-social-network/internal/hidden"
 	"github.com/damonleelcx/ai-social-network/internal/moderation"
-	"github.com/damonleelcx/ai-social-network/internal/persona"
 	"github.com/damonleelcx/ai-social-network/internal/places"
 	"github.com/damonleelcx/ai-social-network/internal/profile"
 	"github.com/damonleelcx/ai-social-network/internal/safety"
@@ -784,7 +784,7 @@ func registerSukiTools() {
 
 	add("credits_status", "This person's credits: their balance, how many of their free matches are used, and whether messages are free right now.", noArgs, tools.Read,
 		func(ctx context.Context, env *tools.Env, _ map[string]any) (map[string]any, error) {
-			st, err := d.Billing.Status(ctx, env.UserID)
+			st, err := d.Billing.Status(ctx, env.UserID, edition.Of(ctx, d.Pool, env.UserID))
 			if err != nil {
 				return nil, err
 			}
@@ -815,7 +815,7 @@ func registerSukiTools() {
 			if err != nil {
 				return nil, err
 			}
-			if persona.ChinaEdition {
+			if edition.Of(ctx, d.Pool, env.UserID) == edition.China {
 				// WeChat forbids rewarding or promising rewards for sharing (诱导分享), so in the
 				// China copy Suki never pitches credits as a reason to invite anyone.
 				return map[string]any{"link": st.Link, "code": st.Code, "friends_joined": st.Joined,

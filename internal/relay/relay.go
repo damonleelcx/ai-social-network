@@ -1,6 +1,7 @@
 // Package relay carries the few calls the China copy can't make itself, through a small
 // service on the US side (cmd/usrelay). Google's sign-in keys, Google Play's purchase API and
-// Expo's push service are blocked from mainland China; everything else stays in China.
+// Expo's push service are blocked from mainland China, and its email goes out through the AWS
+// cluster's mail server; everything else stays in China.
 //
 // The China copy signs each request with a shared secret: an HMAC over the method, the path,
 // a timestamp, a random nonce and the body. The relay refuses anything unsigned, stale or

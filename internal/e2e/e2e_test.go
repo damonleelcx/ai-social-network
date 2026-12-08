@@ -252,6 +252,8 @@ type client struct {
 	token string
 	id    string
 	email string
+	// header is sent with every request (an app build's edition, say).
+	header http.Header
 }
 
 func (c *client) do(method, path string, body any, want int, out any) {
@@ -264,6 +266,9 @@ func (c *client) do(method, path string, body any, want int, out any) {
 		rd = bytes.NewReader(b)
 	}
 	req, _ := http.NewRequest(method, c.e.api.URL+path, rd)
+	for k, v := range c.header {
+		req.Header[k] = v
+	}
 	if c.token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.token)
 	}

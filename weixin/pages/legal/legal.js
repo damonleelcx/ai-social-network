@@ -58,7 +58,7 @@ Page({
     i18n.apply(this, COPY);
   },
   url() {
-    return `${API_URL}/legal/${this.data.page}?lang=${i18n.current()}`;
+    return `${API_URL}/legal/${this.data.page}?lang=${i18n.current()}&edition=china`;
   },
   load() {
     this.setData({ state: 'loading' });

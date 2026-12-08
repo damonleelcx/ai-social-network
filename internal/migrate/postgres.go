@@ -279,6 +279,17 @@ func buildCatalog(ctx context.Context, src, dst *pgx.Conn, skip []string) (*cata
 			}
 		}
 	}
+	// Moved accounts are written down as the global edition (internal/edition): on the China copy an
+	// unset edition would mean the China one. The source needs the column to say so.
+	if u := cat.tables["public.users"]; u != nil {
+		has := false
+		for _, c := range u.cols {
+			has = has || c.name == "edition"
+		}
+		if !has {
+			return nil, nil, errors.New("users.edition is missing on one side: deploy this version (migration 0027) to both copies first")
+		}
+	}
 	// A table belongs to people if it reaches users through foreign keys.
 	owned := map[string]bool{"public.users": true}
 	for changed := true; changed; {
@@ -409,6 +420,14 @@ func (t *table) transform(r row, skipUsers map[string]bool) (bool, error) {
 			}
 			s := strconv.FormatInt(n+IDOffset, 10)
 			r[i] = &s
+		}
+	}
+	if t.name == "public.users" {
+		for i, c := range t.cols {
+			if c.name == "edition" && r[i] == nil {
+				g := "global"
+				r[i] = &g
+			}
 		}
 	}
 	for _, uc := range t.userCols {

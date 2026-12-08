@@ -8,6 +8,13 @@
 //	SYN_RELAY_PLAY_PACKAGE  the one Android package whose purchases may be looked up,
 //	                        default space.herosagent.synagent
 //	SYN_RELAY_MAX_SKEW      how stale a signed request may be, default 60s
+//
+// Mail (the /mail/send route; off without a password):
+//
+//	SYN_RELAY_SMTP_PASSWORD the mail login's password (from the mail server's own secret)
+//	SYN_RELAY_SMTP_USER     the login, and the only From address, default support@heros-agent.space
+//	SYN_RELAY_SMTP_ADDR     where to dial, default mail.heros.svc.cluster.local:587
+//	SYN_RELAY_SMTP_HOST     the name the server's certificate is for, default mail.heros-agent.space
 package main
 
 import (
@@ -20,6 +27,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/damonleelcx/ai-social-network/internal/mail"
 	"github.com/damonleelcx/ai-social-network/internal/relay"
 )
 
@@ -48,6 +56,16 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if pass := os.Getenv("SYN_RELAY_SMTP_PASSWORD"); pass != "" {
+		user := envOr("SYN_RELAY_SMTP_USER", "support@heros-agent.space")
+		// STARTTLS with the certificate checked against its public name, then AUTH; the login
+		// sends only as itself.
+		srv.Mail = &mail.SMTP{Host: envOr("SYN_RELAY_SMTP_HOST", "mail.heros-agent.space"), Port: 587,
+			Addr: envOr("SYN_RELAY_SMTP_ADDR", "mail.heros.svc.cluster.local:587"), User: user, Pass: pass, From: user, ReplyTo: user}
+		slog.Info("relay mail on", "from", user)
+	} else {
+		slog.Warn("relay mail off: no SYN_RELAY_SMTP_PASSWORD")
+	}
 	addr := os.Getenv("SYN_RELAY_ADDR")
 	if addr == "" {
 		addr = ":8080"
@@ -67,4 +85,11 @@ func run() error {
 		return err
 	}
 	return nil
+}
+
+func envOr(k, d string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return d
 }

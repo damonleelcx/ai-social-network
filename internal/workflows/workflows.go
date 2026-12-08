@@ -17,6 +17,7 @@ import (
 	"github.com/damonleelcx/ai-social-network/internal/billing"
 	"github.com/damonleelcx/ai-social-network/internal/chatstore"
 	"github.com/damonleelcx/ai-social-network/internal/dating"
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	"github.com/damonleelcx/ai-social-network/internal/engine"
 	"github.com/damonleelcx/ai-social-network/internal/hidden"
 	"github.com/damonleelcx/ai-social-network/internal/i18n"
@@ -150,14 +151,16 @@ func RewardReferrer(ctx context.Context, userID string) error {
 		return err
 	}
 	lang := d.Dating.Lang(ctx, paid.UserID)
-	body := i18n.T(lang, "A friend you invited just joined. I added {credits} credits, so you have {balance} now.", "credits", strconv.Itoa(paid.Credits), "balance", strconv.Itoa(paid.Balance))
+	ed := edition.Of(ctx, d.Pool, paid.UserID)
+	body := i18n.TFor(ed, lang, "A friend you invited just joined. I added {credits} credits, so you have {balance} now.", "credits", strconv.Itoa(paid.Credits), "balance", strconv.Itoa(paid.Balance))
 	if err := d.Dating.PostFromSuki(ctx, paid.UserID, body, "happy", nil, "referral:"+userID); err != nil {
 		slog.Error("referral announce", "err", err)
 	}
 	d.Dating.Touch(ctx, paid.UserID, "credits")
 	if paid.InviteeCredits > 0 {
 		lang := d.Dating.Lang(ctx, userID)
-		body := i18n.T(lang, "You joined through a friend's invite, so I added {credits} credits to welcome you. You have {balance} now.", "credits", strconv.Itoa(paid.InviteeCredits), "balance", strconv.Itoa(paid.InviteeBalance))
+		ed := edition.Of(ctx, d.Pool, userID)
+		body := i18n.TFor(ed, lang, "You joined through a friend's invite, so I added {credits} credits to welcome you. You have {balance} now.", "credits", strconv.Itoa(paid.InviteeCredits), "balance", strconv.Itoa(paid.InviteeBalance))
 		if err := d.Dating.PostFromSuki(ctx, userID, body, "happy", nil, "invited:"+userID); err != nil {
 			slog.Error("invited announce", "err", err)
 		}

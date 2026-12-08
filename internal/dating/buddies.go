@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	"github.com/damonleelcx/ai-social-network/internal/i18n"
 	"github.com/damonleelcx/ai-social-network/internal/moderation"
 	"github.com/damonleelcx/ai-social-network/internal/notify"
@@ -272,11 +273,12 @@ func (s *Service) tellNearby(ctx context.Context, userID, requestID, cityKey str
 	rows.Close()
 	for _, id := range people {
 		lang := s.Lang(ctx, id)
+		ed := edition.Of(ctx, s.Pool, id)
 		line := "{name} is looking for company for {plan}: {when}."
 		if in.Spots > 1 {
 			line = "{name} is getting a group together for {plan}: {when}."
 		}
-		body := i18n.T(lang, line, "name", p.DisplayName, "plan", i18n.T(lang, buddyKindNames[in.Kind]), "when", in.When)
+		body := i18n.TFor(ed, lang, line, "name", p.DisplayName, "plan", i18n.TFor(ed, lang, buddyKindNames[in.Kind]), "when", in.When)
 		msg, err := s.postSuki(ctx, id, body, "playful", []map[string]any{{"kind": "buddy_request", "request_id": requestID}}, "buddy:"+requestID+":"+id)
 		if err != nil {
 			slog.Error("buddy announce", "err", err)
@@ -525,7 +527,8 @@ func (s *Service) OfferBuddy(ctx context.Context, requestID, userID string) erro
 		return err
 	}
 	lang := s.Lang(ctx, owner)
-	body := i18n.T(lang, "{name} wants to join you for {plan}.", "name", name, "plan", i18n.T(lang, buddyKindNames[kind]))
+	ed := edition.Of(ctx, s.Pool, owner)
+	body := i18n.TFor(ed, lang, "{name} wants to join you for {plan}.", "name", name, "plan", i18n.TFor(ed, lang, buddyKindNames[kind]))
 	msg, err := s.postSuki(ctx, owner, body, "happy", []map[string]any{{"kind": "buddy_offer", "request_id": requestID, "user_id": userID}}, "buddy-offer:"+requestID+":"+userID)
 	if err != nil {
 		slog.Error("buddy offer announce", "err", err)
@@ -636,12 +639,13 @@ func (s *Service) PickBuddy(ctx context.Context, requestID, ownerID, pickedID st
 			continue
 		}
 		lang := s.Lang(ctx, x[0])
-		plan := i18n.T(lang, buddyKindNames[kind])
-		body := i18n.T(lang, "You and {name} are on for {plan}! Say hi and sort out the details. For a first meet-up, pick somewhere public and tell a friend.", "name", name, "plan", plan)
+		ed := edition.Of(ctx, s.Pool, x[0])
+		plan := i18n.TFor(ed, lang, buddyKindNames[kind])
+		body := i18n.TFor(ed, lang, "You and {name} are on for {plan}! Say hi and sort out the details. For a first meet-up, pick somewhere public and tell a friend.", "name", name, "plan", plan)
 		if err := s.PostFromSuki(ctx, x[0], body, "happy", []map[string]any{{"kind": "match", "match_id": matchID}}, "buddy:"+requestID); err != nil {
 			slog.Error("buddy announce", "err", err)
 		}
-		if err := notify.Send(ctx, s.Pool, x[0], "match", "You've got company", i18n.T(lang, "You and {name} are on for {plan}!", "name", name, "plan", plan),
+		if err := notify.Send(ctx, s.Pool, x[0], "match", "You've got company", i18n.TFor(ed, lang, "You and {name} are on for {plan}!", "name", name, "plan", plan),
 			map[string]any{"screen": "chat", "id": matchID, "spot": "match"}, "buddy-match:"+requestID+":"+x[0]); err != nil {
 			slog.Error("buddy notify", "err", err)
 		}

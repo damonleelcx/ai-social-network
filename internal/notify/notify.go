@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	"github.com/damonleelcx/ai-social-network/internal/i18n"
 	"github.com/damonleelcx/ai-social-network/internal/mail"
 )
@@ -47,13 +48,15 @@ func Send(ctx context.Context, pool *pgxpool.Pool, userID, kind, title, body str
 	enabled, email := true, false
 	var prefs []byte
 	var to string
-	if err := pool.QueryRow(ctx, `SELECT coalesce(p.data,'{}'), u.email FROM users u LEFT JOIN user_preferences p ON p.user_id=u.id WHERE u.id=$1`, userID).Scan(&prefs, &to); err != nil {
+	var stored *string
+	if err := pool.QueryRow(ctx, `SELECT coalesce(p.data,'{}'), u.email, u.edition FROM users u LEFT JOIN user_preferences p ON p.user_id=u.id WHERE u.id=$1`, userID).Scan(&prefs, &to, &stored); err != nil {
 		return err
 	}
 	settings := map[string]any{}
 	_ = json.Unmarshal(prefs, &settings)
 	lang, _ := settings["language"].(string)
-	title, body = i18n.T(lang, title), i18n.T(lang, body)
+	ed := edition.Stored(stored)
+	title, body = i18n.TFor(ed, lang, title), i18n.TFor(ed, lang, body)
 	if p := prefFor[kind]; p != "" && settings[p] == false {
 		enabled = false
 	}
@@ -69,7 +72,7 @@ func Send(ctx context.Context, pool *pgxpool.Pool, userID, kind, title, body str
 			return err
 		}
 		if email && key != "" {
-			params, _ := json.Marshal(map[string]any{"title": title, "body": body})
+			params, _ := json.Marshal(map[string]any{"title": title, "body": body, "edition": string(ed)})
 			if _, err := tx.Exec(ctx, `INSERT INTO outbox (key, kind, user_id, to_email, params) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (key) DO NOTHING`,
 				"notify:"+key, kind, userID, to, params); err != nil {
 				return err
@@ -153,10 +156,15 @@ func Render(kind, lang string, p map[string]any, origin string) (mail.Message, e
 	if title == "" {
 		return mail.Message{}, fmt.Errorf("outbox %s without a title", kind)
 	}
+	// The link opens the edition the account belongs to.
+	open := origin + "/open"
+	if e, _ := p["edition"].(string); e == string(edition.China) {
+		open += "?edition=china"
+	}
 	foot := i18n.T(lang, "You can turn these emails off in Settings > Notifications.")
 	text := fmt.Sprintf("%s\n\n%s\n\n%s\n\n%s\n\nSuki", title, body, i18n.T(lang, "Open Suki to see it."), foot)
 	return mail.Message{Subject: title + " · Suki", Text: text,
-		HTML: mail.Page(lang, title, body, i18n.T(lang, "Open Suki"), origin+"/open", foot)}, nil
+		HTML: mail.Page(lang, title, body, i18n.T(lang, "Open Suki"), open, foot)}, nil
 }
 
 // PushDue sends unsent notifications through Expo's push service. A token that

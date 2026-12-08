@@ -49,7 +49,7 @@ type Client struct {
 	HTTP      *http.Client
 }
 
-const userAgent = "Suki/1.0 (+https://match.heros-agent.space; support@heros-agent.space)"
+const userAgent = "Suki/1.0 (+https://suki.zhiyuwujie.top; support@heros-agent.space)"
 
 func (c *Client) http() *http.Client {
 	if c.HTTP != nil {
