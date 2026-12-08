@@ -33,7 +33,7 @@ else
   pub=$(cat "$_dir/key.pub")
   hostkey=$("$_here/../ssm.sh" "set -e; h=\$(getent passwd $user | cut -d: -f6); install -d -m 700 -o $user \"\$h/.ssh\";
     echo '$pub' >> \"\$h/.ssh/authorized_keys\"; chown $user \"\$h/.ssh/authorized_keys\"; chmod 600 \"\$h/.ssh/authorized_keys\";
-    cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub" | tail -n 1)
+    cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub" | sed 's/[[:space:]]*$//' | grep -m1 '^ssh-ed25519 ' || true)  # Windows aws CLI ends lines with CR
   [[ "$hostkey" == ssh-ed25519\ * ]] || { echo "couldn't read the node's host key over SSM" >&2; exit 1; }
   port=$((20000 + RANDOM % 20000))
   echo "[127.0.0.1]:$port $hostkey" > "$_dir/known_hosts"
