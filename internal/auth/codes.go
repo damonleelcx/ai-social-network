@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	"github.com/damonleelcx/ai-social-network/internal/i18n"
 	mailer "github.com/damonleelcx/ai-social-network/internal/mail"
 )
@@ -106,7 +107,7 @@ func (s *Service) SendVerification(ctx context.Context, userID, lang string) err
 	if err != nil {
 		return err
 	}
-	m := codeMail("Your Suki verification code", "Welcome! Here is the code to confirm your email address.", u.Name, code, "If you didn't sign up, you can ignore this email.", lang)
+	m := codeMail("Your Suki verification code", "Welcome! Here is the code to confirm your email address.", u.Name, code, "If you didn't sign up, you can ignore this email.", lang, edition.Of(ctx, s.Pool, userID))
 	m.To = u.Email
 	_, err = s.Mailer.Send(ctx, m)
 	return err
@@ -138,7 +139,7 @@ func (s *Service) ForgotPassword(ctx context.Context, email, lang string) error 
 	if err != nil {
 		return err
 	}
-	m := codeMail("Your Suki password reset code", "Here is the code to choose a new password.", name, code, "If you didn't ask for this, your password has not changed and you can ignore this email.", lang)
+	m := codeMail("Your Suki password reset code", "Here is the code to choose a new password.", name, code, "If you didn't ask for this, your password has not changed and you can ignore this email.", lang, edition.Of(ctx, s.Pool, id))
 	m.To = addr
 	_, err = s.Mailer.Send(ctx, m)
 	return err
@@ -167,12 +168,13 @@ func (s *Service) ResetPassword(ctx context.Context, email, code, password strin
 	})
 }
 
-func codeMail(subject, lead, name, code, foot, lang string) mailer.Message {
-	subject, lead, foot = i18n.T(lang, subject), i18n.T(lang, lead), i18n.T(lang, foot)
-	greet := i18n.T(lang, "Hi")
+func codeMail(subject, lead, name, code, foot, lang string, ed edition.Edition) mailer.Message {
+	t := func(english string, vars ...string) string { return i18n.TFor(ed, lang, english, vars...) }
+	subject, lead, foot = t(subject), t(lead), t(foot)
+	greet := t("Hi")
 	if name != "" {
-		greet = i18n.T(lang, "Hi {name}", "name", name)
+		greet = t("Hi {name}", "name", name)
 	}
-	text := fmt.Sprintf("%s,\n\n%s\n\n    %s\n\n%s\n\n%s\n\nSuki", greet, lead, code, i18n.T(lang, "It works for 15 minutes."), foot)
+	text := fmt.Sprintf("%s,\n\n%s\n\n    %s\n\n%s\n\n%s\n\nSuki", greet, lead, code, t("It works for 15 minutes."), foot)
 	return mailer.Message{Subject: subject, Text: text, HTML: mailer.CodePage(lang, subject, greet+". "+lead, code, foot)}
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	"github.com/damonleelcx/ai-social-network/internal/i18n"
 	"github.com/damonleelcx/ai-social-network/internal/moderation"
 	"github.com/damonleelcx/ai-social-network/internal/notify"
@@ -172,7 +173,7 @@ func (s *Service) chatNote(ctx context.Context, matchID, note string, vars map[s
 	if len(vars) > 0 {
 		meta["note_vars"] = vars
 	}
-	body := renderNote("en", note, vars)
+	body := renderNote("en", edition.AccountDefault, note, vars)
 	if _, _, err := s.Chats.AddChat(ctx, matchID, "", "date", body, meta, key); err != nil {
 		slog.Error("date note", "err", err)
 	}
@@ -517,6 +518,6 @@ func (s *Service) ShareText(ctx context.Context, dateID, userID string) (string,
 	if addr != "" {
 		addr = " (" + addr + ")"
 	}
-	return i18n.T(s.Lang(ctx, userID), "I'm meeting {name} at {venue}{address} on {time}. Just letting you know where I'll be.",
+	return i18n.TFor(edition.Of(ctx, s.Pool, userID), s.Lang(ctx, userID), "I'm meeting {name} at {venue}{address} on {time}. Just letting you know where I'll be.",
 		"name", d.Person.DisplayName, "venue", d.Venue.Name, "address", addr, "time", d.ScheduledAt.UTC().Format("Mon Jan 2 at 15:04 UTC")), nil
 }

@@ -1,0 +1,58 @@
+# match.heros-agent.space, the US copy's old address, sends everyone to the China copy with the
+# same path and query: https://match.heros-agent.space/legal/terms?lang=en becomes
+# https://suki.zhiyuwujie.top/legal/terms?lang=en. A permanent redirect, so browsers and links
+# remember it.
+#
+# It lives with the relay because the full US copy (namespace synagent) is going away. Apply it
+# only after that namespace is deleted: two Ingresses for one host would fight over it.
+#   REDIRECT=1 deploy/us-relay/deploy.sh
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: to-china, namespace: synagent-relay }
+spec:
+  redirectRegex:
+    regex: ^https?://match\.heros-agent\.space/(.*)
+    replacement: https://suki.zhiyuwujie.top/${1}
+    permanent: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: match-redirect
+  namespace: synagent-relay
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.middlewares: synagent-relay-to-china@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: match.heros-agent.space
+      http:
+        paths:
+          # Never reached: the middleware answers first. An Ingress needs a backend.
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: relay, port: { number: 80 } } }
+  tls:
+    - hosts: [match.heros-agent.space]
+      secretName: match-redirect-tls
+---
+# Plain HTTP goes straight to the China copy's HTTPS address too.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: match-redirect-http
+  namespace: synagent-relay
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.middlewares: synagent-relay-to-china@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: match.heros-agent.space
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: relay, port: { number: 80 } } }

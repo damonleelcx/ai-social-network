@@ -20,6 +20,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -113,13 +115,21 @@ func (s *Service) isFree(ctx context.Context, q queryer, userID string) (bool, i
 	return n < FreeMatches || !s.Enabled(), n, nil
 }
 
-func (s *Service) Status(ctx context.Context, userID string) (*Status, error) {
+// Status is someone's credits, and how they can buy more in edition e: the China edition (the
+// mini program) pays with WeChat, the global one with Google Play or a card. Each store requires
+// its own payment inside its app, so the other edition's methods are never offered.
+func (s *Service) Status(ctx context.Context, userID string, e edition.Edition) (*Status, error) {
 	free, n, err := s.isFree(ctx, s.Pool, userID)
 	if err != nil {
 		return nil, err
 	}
 	st := &Status{MatchesUsed: n, FreeMatches: FreeMatches, Free: free, CostPerMessage: CostPerMessage, PaymentsEnabled: s.stripeEnabled(), Packages: Packages, WeChatEnabled: s.WeChat != nil || s.XPay != nil, WeChatVirtual: s.XPay != nil, WeChatPackages: WeChatPackages,
 		GoogleEnabled: s.Google != nil, GoogleProducts: GoogleProducts, GoogleAccount: GoogleAccountTag(userID)}
+	if e == edition.China {
+		st.PaymentsEnabled, st.Packages, st.GoogleEnabled, st.GoogleProducts = false, []Package{}, false, []GoogleProduct{}
+	} else {
+		st.WeChatEnabled, st.WeChatVirtual, st.WeChatPackages = false, false, []Package{}
+	}
 	err = s.Pool.QueryRow(ctx, `SELECT coalesce((SELECT balance FROM credit_balances WHERE user_id=$1),0)`, userID).Scan(&st.Balance)
 	return st, err
 }

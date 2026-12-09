@@ -1,0 +1,33 @@
+# The US relay for the China copy (cmd/usrelay, deploy/us-relay): tests it and proves its image
+# builds for the node. Deploying needs no registry: deploy/us-relay/deploy.sh builds the image
+# on the operator's machine and imports it into the node over SSH (docs/play-china-relay.md).
+name: US relay
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - cmd/usrelay/**
+      - internal/relay/**
+      - internal/mail/**
+      - deploy/us-relay/**
+      - Dockerfile
+
+permissions:
+  contents: read
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./internal/relay/... ./internal/mail/... ./cmd/usrelay/ && go test ./internal/relay/ ./internal/mail/... -count=1
+      - run: for f in deploy/us-relay/*.sh; do bash -n "$f"; test -x "$f"; done
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: The image the node runs
+        run: docker buildx build --platform linux/arm64 --target usrelay --provenance=false --sbom=false -t synagent-relay:ci .

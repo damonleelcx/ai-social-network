@@ -21,12 +21,12 @@ B64=$(printf '%s\n' "export KUBECONFIG=/etc/rancher/k3s/k3s.yaml" "$SCRIPT_BODY"
 REMOTE_CMD="echo $B64 | base64 -d > /tmp/ssm-run.\$\$.sh && bash /tmp/ssm-run.\$\$.sh < /dev/null; rc=\$?; rm -f /tmp/ssm-run.\$\$.sh; exit \$rc"
 CMD=$(aws ssm send-command --instance-ids "$INSTANCE" --document-name AWS-RunShellScript \
   --parameters "commands=[\"$REMOTE_CMD\"]" \
-  --query 'Command.CommandId' --output text)
+  --query 'Command.CommandId' --output text | tr -cd '[:alnum:]-')  # Windows aws CLI adds CR
 
 STATUS=Pending
 for _ in $(seq 1 300); do
   STATUS=$(aws ssm get-command-invocation --command-id "$CMD" --instance-id "$INSTANCE" \
-    --query 'Status' --output text 2>/dev/null || echo Pending)
+    --query 'Status' --output text 2>/dev/null | tr -cd '[:alpha:]' || echo Pending)
   case "$STATUS" in Success|Failed|Cancelled|TimedOut) break ;; esac
   sleep 2
 done

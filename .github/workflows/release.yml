@@ -56,7 +56,9 @@ jobs:
 
   deploy:
     needs: [changes, test]
-    if: needs.changes.outputs.server == 'true' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    # US_APP_RETIRED=true (a repository variable) stops redeploying the full US copy once its
+    # accounts have moved to China and the AWS node runs only the relay (docs/play-china-relay.md).
+    if: needs.changes.outputs.server == 'true' && vars.AWS_DEPLOY_ROLE_ARN != '' && vars.US_APP_RETIRED != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

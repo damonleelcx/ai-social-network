@@ -4,12 +4,17 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 )
 
 func chinaGet(t *testing.T, path string) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	(&Server{Region: "cn"}).Handler().ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+	// The mini program's pages: the China copy serves the global ones to every other client.
+	req := httptest.NewRequest("GET", path, nil)
+	req.Header.Set(edition.Header, "china")
+	(&Server{Region: "cn"}).Handler().ServeHTTP(rec, req)
 	if rec.Code != 200 {
 		t.Fatalf("%s: %d", path, rec.Code)
 	}
@@ -17,7 +22,7 @@ func chinaGet(t *testing.T, path string) string {
 }
 
 func TestChinaSiteSaysNothingItShouldnt(t *testing.T) {
-	paths := []string{"/", "/landing/app.js", "/landing/i18n.js", "/landing/scene.js", "/open"}
+	paths := []string{"/", "/landing/cn/app.js", "/landing/cn/i18n.js", "/landing/cn/scene.js", "/open"}
 	for _, page := range []string{"terms", "privacy", "contact", "delete-account", "child-safety"} {
 		paths = append(paths, "/legal/"+page, "/legal/"+page+"?lang=en", "/legal/"+page+"?lang=ko", "/legal/"+page+"?lang=ja", "/legal/"+page+"?lang=es")
 	}
@@ -41,7 +46,7 @@ func TestChinaSiteSaysNothingItShouldnt(t *testing.T) {
 	if !strings.Contains(page, `value="ko"`) || !strings.Contains(page, `value="ja"`) {
 		t.Error("China home page should offer Korean and Japanese")
 	}
-	i18n := chinaGet(t, "/landing/i18n.js")
+	i18n := chinaGet(t, "/landing/cn/i18n.js")
 	for _, want := range []string{`"An assistant you talk to,": ["一位能聊天的找搭子助手，", "끝없는 목록이 아니라,"`, `"In WeChat": ["在微信里", "위챗에서", "WeChat で"]`, "18 岁", "18세", "18歳"} {
 		if !strings.Contains(i18n, want) {
 			t.Errorf("China translations lack %q", want)
@@ -52,5 +57,11 @@ func TestChinaSiteSaysNothingItShouldnt(t *testing.T) {
 	(&Server{}).Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
 	if !strings.Contains(rec.Body.String(), "Suki.apk") {
 		t.Error("the US home page changed")
+	}
+	// And the China copy gives the global apps and browsers the global site.
+	rec = httptest.NewRecorder()
+	(&Server{Region: "cn"}).Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+	if !strings.Contains(rec.Body.String(), "Suki.apk") {
+		t.Error("the China copy's home page for global visitors isn't the global one")
 	}
 }

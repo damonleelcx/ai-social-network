@@ -20,6 +20,7 @@ import (
 
 	"github.com/damonleelcx/ai-social-network/internal/chatstore"
 	"github.com/damonleelcx/ai-social-network/internal/dating"
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	"github.com/damonleelcx/ai-social-network/internal/engine"
 	"github.com/damonleelcx/ai-social-network/internal/i18n"
 	"github.com/damonleelcx/ai-social-network/internal/llm"
@@ -260,7 +261,7 @@ func (r *Runner) say(ctx context.Context, t *Turn, body, mood string, cards []ma
 	// Her fixed lines follow the language setting. A model's reply isn't in the catalog,
 	// so it passes through as written.
 	lang, _ := dating.GetSettings(ctx, r.Pool, t.UserID)["language"].(string)
-	body = i18n.T(lang, body)
+	body = i18n.TFor(edition.Of(ctx, r.Pool, t.UserID), lang, body)
 	meta := map[string]any{"mood": mood}
 	if len(cards) > 0 {
 		meta["cards"] = cards
@@ -665,7 +666,7 @@ func (r *Runner) safetyTurn(ctx context.Context, t *Turn, class safety.Class, te
 	var cards []map[string]any
 	if class == safety.Harass || class == safety.Scam {
 		lang, _ := dating.GetSettings(ctx, r.Pool, t.UserID)["language"].(string)
-		cards = []map[string]any{{"kind": "open_screen", "screen": "matches", "label": i18n.T(lang, "Go to my matches")}}
+		cards = []map[string]any{{"kind": "open_screen", "screen": "matches", "label": i18n.TFor(edition.Of(ctx, r.Pool, t.UserID), lang, "Go to my matches")}}
 	}
 	return string(class), r.say(ctx, t, safety.Reply(class), mood, cards, nil)
 }
@@ -692,7 +693,8 @@ func (r *Runner) history(ctx context.Context, t *Turn, system string) ([]llm.Mes
 func (r *Runner) loadState(ctx context.Context, userID string) (string, persona.Style, *profile.Profile, *dating.Debrief, error) {
 	st := dating.GetSettings(ctx, r.Pool, userID)
 	str := func(k string) string { s, _ := st[k].(string); return s }
-	style := persona.Style{Tone: str("suki_tone"), EmojiLevel: str("suki_emoji"), Nickname: str("suki_nickname"), Language: str("language"), Proactive: str("suki_proactive")}
+	style := persona.Style{Tone: str("suki_tone"), EmojiLevel: str("suki_emoji"), Nickname: str("suki_nickname"), Language: str("language"), Proactive: str("suki_proactive"),
+		Edition: edition.Of(ctx, r.Pool, userID)}
 	p, err := profile.Get(ctx, r.Pool, userID)
 	if err != nil {
 		return "", style, nil, nil, err

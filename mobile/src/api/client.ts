@@ -3,7 +3,14 @@ import { Platform } from 'react-native';
 
 import { currentLanguage, tr } from '@/i18n';
 
-const DEFAULT_API = 'https://match.heros-agent.space';
+const DEFAULT_API = 'https://suki.zhiyuwujie.top';
+
+/**
+ * Which Suki this app is. The China server also serves the WeChat mini program, which is the China
+ * edition; this app (Play, App Store, sideload and web) is the global one, so the server gives it
+ * the matchmaker, its legal pages and its payments, and makes new accounts global.
+ */
+export const EDITION = 'global';
 
 export const API_URL: string = (
   process.env.EXPO_PUBLIC_API_URL ||
@@ -50,8 +57,9 @@ export function setApiHandlers(h: Handlers) {
   handlers = h;
 }
 
+/** What every request carries: the session, if there is one, and which edition this app is. */
 export function authHeaders(): Record<string, string> {
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  return token ? { Authorization: `Bearer ${token}`, 'X-Suki-Edition': EDITION } : { 'X-Suki-Edition': EDITION };
 }
 
 export type RequestOptions = {
@@ -120,5 +128,5 @@ export function socketUrl() {
 }
 
 export function legalUrl(page: 'terms' | 'privacy' | 'delete-account' | 'contact') {
-  return `${API_URL}/legal/${page}?lang=${currentLanguage()}`;
+  return `${API_URL}/legal/${page}?lang=${currentLanguage()}&edition=${EDITION}`;
 }

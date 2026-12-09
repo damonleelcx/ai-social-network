@@ -24,7 +24,9 @@ permissions:
   contents: read
 
 env:
-  EXPO_PUBLIC_API_URL: https://match.heros-agent.space
+  # The Play app talks to the China copy; Google sign-in, Play billing and push reach Google and
+  # Expo through the US relay (docs/play-china-relay.md).
+  EXPO_PUBLIC_API_URL: https://suki.zhiyuwujie.top
   EXPO_PUBLIC_PLAY_STORE: "1"
   EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
   EXPO_NO_TELEMETRY: "1"

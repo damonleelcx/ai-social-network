@@ -10,6 +10,8 @@ import (
 	"crypto/sha256"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 )
 
 // External is someone another service has vouched for.
@@ -82,8 +84,14 @@ func (s *Service) SignInExternal(ctx context.Context, x External) (*User, bool, 
 	}
 	err = pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		// No password: password_hash stays empty, and CheckPassword never accepts that.
-		if err := tx.QueryRow(ctx, `INSERT INTO users (email, password_hash, name, terms_accepted_at, email_verified_at) VALUES ($1,'',$2,now(),now()) RETURNING id`,
-			email, name).Scan(&id); err != nil {
+		// A WeChat account is the mini program's, so the China edition; any other, the edition of the
+		// app it was made in.
+		ed := edition.Client(ctx)
+		if x.Provider == "wechat" {
+			ed = edition.China
+		}
+		if err := tx.QueryRow(ctx, `INSERT INTO users (email, password_hash, name, terms_accepted_at, email_verified_at, edition) VALUES ($1,'',$2,now(),now(),$3) RETURNING id`,
+			email, name, string(ed)).Scan(&id); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO external_identities (provider, subject, user_id) VALUES ($1,$2,$3)`, x.Provider, x.Subject, id); err != nil {

@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/damonleelcx/ai-social-network/internal/billing"
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 )
 
 const testV3Key = "0123456789abcdef0123456789abcdef"
@@ -69,6 +70,7 @@ func TestWeChatPayAddsCredits(t *testing.T) {
 		PublicKeyID: "PUB_KEY_ID_1", PrivateKey: merchant, PublicKey: &platform.PublicKey, PayURL: fake.URL, AuthURL: fake.URL}
 
 	a := e.signup(t, "Ada", "ada@example.com")
+	a.header = http.Header{edition.Header: {"china"}} // WeChat Pay is the mini program's
 	a.verify()
 
 	var st billing.Status

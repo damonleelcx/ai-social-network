@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { isPlayBuild } from './playBilling';
 
 const LATEST_RELEASE = 'https://api.github.com/repos/damonleelcx/ai-social-network/releases/latest';
-export const DOWNLOAD_PAGE = 'https://match.heros-agent.space/#download';
+export const DOWNLOAD_PAGE = 'https://suki.zhiyuwujie.top/?edition=global#download';
 
 export type AppRelease = { version: string; apkUrl: string | null };
 

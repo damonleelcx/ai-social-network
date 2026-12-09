@@ -26,6 +26,7 @@ import (
 	"github.com/damonleelcx/ai-social-network/internal/billing"
 	"github.com/damonleelcx/ai-social-network/internal/chatstore"
 	"github.com/damonleelcx/ai-social-network/internal/dating"
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	"github.com/damonleelcx/ai-social-network/internal/engine"
 	"github.com/damonleelcx/ai-social-network/internal/externalauth"
 	"github.com/damonleelcx/ai-social-network/internal/i18n"
@@ -63,6 +64,8 @@ type Server struct {
 	Peer *Peer
 	// Region is this copy: "us" (default) or "cn", which serves the China site.
 	Region string
+	// ReadOnly refuses every change while this copy's accounts move to the other one.
+	ReadOnly bool
 	// Translator puts profiles into the reader's language. Nil turns that off.
 	Translator *translate.Service
 	// Scenes serves the pictures of what plans and trips are about.
@@ -479,7 +482,34 @@ func (s *Server) Handler() http.Handler {
 
 	m.HandleFunc("POST /internal/peer/email", s.peerOnly(s.peerEmail))
 	m.HandleFunc("POST /internal/peer/session", s.peerOnly(s.peerSession))
-	return logRequests(s.route(m))
+	return logRequests(s.readOnly(withEdition(s.route(m))))
+}
+
+// withEdition records which edition the client is (internal/edition): its pages, how it pays, and
+// the edition of an account it makes.
+func withEdition(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(edition.WithClient(r.Context(), edition.FromRequest(r))))
+	})
+}
+
+// readOnly refuses anything that could change data, including what the other copy forwards,
+// so nothing is written here once a move to the other copy has started.
+func (s *Server) readOnly(next http.Handler) http.Handler {
+	if !s.ReadOnly {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions,
+			// The other copy asking whether an address is taken, before it signs someone up.
+			r.Method == http.MethodPost && r.URL.Path == "/internal/peer/email":
+			next.ServeHTTP(w, r)
+		default:
+			w.Header().Set("Retry-After", "600")
+			fail(w, 503, "Suki is moving to a new home. Please try again in a little while.")
+		}
+	})
 }
 
 func logRequests(next http.Handler) http.Handler {
@@ -1187,7 +1217,7 @@ func (s *Server) agentSend(w http.ResponseWriter, r *http.Request) {
 // ── Credits ──
 
 func (s *Server) creditStatus(w http.ResponseWriter, r *http.Request) {
-	st, err := s.Billing.Status(r.Context(), userOf(r).ID)
+	st, err := s.Billing.Status(r.Context(), userOf(r).ID, edition.Client(r.Context()))
 	if err != nil {
 		handleErr(w, r, err)
 		return
@@ -1291,7 +1321,7 @@ func (s *Server) announcePaid(r *http.Request, paid *billing.Paid) {
 	}
 	ctx := r.Context()
 	lang := s.Dating.Lang(ctx, paid.UserID)
-	body := i18n.T(lang, "Thanks! I added {credits} credits, so you have {balance} now.", "credits", strconv.Itoa(paid.Credits), "balance", strconv.Itoa(paid.Balance))
+	body := i18n.TFor(edition.Of(ctx, s.Pool, paid.UserID), lang, "Thanks! I added {credits} credits, so you have {balance} now.", "credits", strconv.Itoa(paid.Credits), "balance", strconv.Itoa(paid.Balance))
 	if err := s.Dating.PostFromSuki(ctx, paid.UserID, body, "happy", nil, "credits:"+strconv.Itoa(paid.Balance)+":"+strconv.Itoa(paid.Credits)); err != nil {
 		slog.Error("credits announce", "err", err)
 	}

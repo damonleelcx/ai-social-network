@@ -39,6 +39,27 @@ type Mailer interface {
 type SMTP struct {
 	Host, User, Pass, From, ReplyTo string
 	Port                            int
+	// Addr, if set, is dialled instead of Host:Port (an in-cluster Service), while the
+	// certificate is still checked against Host, the relay's public name.
+	Addr string
+	// TLS is the base TLS configuration (tests trust their own CA here). ServerName is always Host.
+	TLS *tls.Config
+}
+
+func (s *SMTP) addr() string {
+	if s.Addr != "" {
+		return s.Addr
+	}
+	return fmt.Sprintf("%s:%d", s.Host, s.Port)
+}
+
+func (s *SMTP) tlsConfig() *tls.Config {
+	c := &tls.Config{MinVersion: tls.VersionTLS12}
+	if s.TLS != nil {
+		c = s.TLS.Clone()
+	}
+	c.ServerName = s.Host
+	return c
 }
 
 func (s *SMTP) Enabled() bool { return true }
@@ -61,7 +82,7 @@ func (s *SMTP) Send(ctx context.Context, m Message) (string, error) {
 	raw := build(s.From, m, msgID)
 
 	d := net.Dialer{Timeout: 15 * time.Second}
-	conn, err := d.DialContext(ctx, "tcp", fmt.Sprintf("%s:%d", s.Host, s.Port))
+	conn, err := d.DialContext(ctx, "tcp", s.addr())
 	if err != nil {
 		return "", err
 	}
@@ -78,7 +99,7 @@ func (s *SMTP) Send(ctx context.Context, m Message) (string, error) {
 	defer c.Close()
 	// The relay's certificate is for its public name, which is what Host is;
 	// verification is on. A relay that cannot prove its name gets no password.
-	if err := c.StartTLS(&tls.Config{ServerName: s.Host, MinVersion: tls.VersionTLS12}); err != nil {
+	if err := c.StartTLS(s.tlsConfig()); err != nil {
 		return "", fmt.Errorf("starttls: %w", err)
 	}
 	if err := c.Auth(smtp.PlainAuth("", s.User, s.Pass, s.Host)); err != nil {
@@ -153,7 +174,7 @@ func crlf(s string) string {
 // verification, AUTH — and quits without sending anything.
 func (s *SMTP) Check(ctx context.Context) error {
 	d := net.Dialer{Timeout: 15 * time.Second}
-	conn, err := d.DialContext(ctx, "tcp", fmt.Sprintf("%s:%d", s.Host, s.Port))
+	conn, err := d.DialContext(ctx, "tcp", s.addr())
 	if err != nil {
 		return fmt.Errorf("dial: %w", err)
 	}
@@ -164,7 +185,7 @@ func (s *SMTP) Check(ctx context.Context) error {
 		return fmt.Errorf("greeting: %w", err)
 	}
 	defer c.Close()
-	if err := c.StartTLS(&tls.Config{ServerName: s.Host, MinVersion: tls.VersionTLS12}); err != nil {
+	if err := c.StartTLS(s.tlsConfig()); err != nil {
 		return fmt.Errorf("starttls: %w", err)
 	}
 	if err := c.Auth(smtp.PlainAuth("", s.User, s.Pass, s.Host)); err != nil {

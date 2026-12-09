@@ -7,10 +7,10 @@
 <p align="center"><strong>Meet Suki, a matchmaker you talk to, not a deck you swipe.</strong></p>
 
 <p align="center">
-  <a href="https://match.heros-agent.space/app/">Open in your browser</a> ·
+  <a href="https://suki.zhiyuwujie.top/app/">Open in your browser</a> ·
   <a href="mobile/store/demo/synagent-demo.mp4">Watch the demo</a> ·
-  <a href="https://match.heros-agent.space/legal/privacy">Privacy</a> ·
-  <a href="https://match.heros-agent.space/legal/terms">Terms</a>
+  <a href="https://suki.zhiyuwujie.top/legal/privacy">Privacy</a> ·
+  <a href="https://suki.zhiyuwujie.top/legal/terms">Terms</a>
 </p>
 
 Suki is an app for meeting people, on the web, iOS and Android, built around one AI
@@ -74,7 +74,7 @@ Your first match is free. After that, each message to Suki uses a credit, and yo
 
 ## Availability
 
-Suki is for adults 18 and over. [Open it in your browser](https://match.heros-agent.space/app/), or get the [direct downloads](https://match.heros-agent.space/#download). It isn't in the App Store or Google Play yet.
+Suki is for adults 18 and over. [Open it in your browser](https://suki.zhiyuwujie.top/app/), or get the [direct downloads](https://suki.zhiyuwujie.top/#download). It isn't in the App Store or Google Play yet.
 
 ## Contact
 

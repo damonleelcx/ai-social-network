@@ -42,9 +42,13 @@ type GooglePlay struct {
 	PackageName string
 	ClientEmail string
 	PrivateKey  *rsa.PrivateKey
-	// Tests point these elsewhere. Empty means Google itself.
+	// Where the calls go: the China copy sends them through the US relay, tests to a fake.
+	// Empty means Google itself.
 	APIURL   string
 	TokenURL string
+	// HTTP makes those calls (the relay's signing client on the China copy). Nil means the
+	// billing service's own client.
+	HTTP *http.Client
 
 	mu      sync.Mutex
 	token   string
@@ -102,7 +106,7 @@ func (s *Service) googleToken(ctx context.Context) (string, error) {
 	now := time.Now().Unix()
 	claims, err := json.Marshal(map[string]any{
 		"iss": g.ClientEmail, "scope": "https://www.googleapis.com/auth/androidpublisher",
-		"aud": tokenURL, "iat": now, "exp": now + 3600,
+		"aud": googleTokenAudience, "iat": now, "exp": now + 3600,
 	})
 	if err != nil {
 		return "", err
@@ -119,7 +123,7 @@ func (s *Service) googleToken(ctx context.Context) (string, error) {
 		return "", err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	resp, err := s.client().Do(req)
+	resp, err := s.googleClient().Do(req)
 	if err != nil {
 		return "", errors.New("google play: can't reach Google")
 	}
@@ -155,7 +159,7 @@ func (s *Service) googleCall(ctx context.Context, method, productID, purchaseTok
 		return 0, nil, err
 	}
 	req.Header.Set("Authorization", "Bearer "+access)
-	resp, err := s.client().Do(req)
+	resp, err := s.googleClient().Do(req)
 	if err != nil {
 		return 0, nil, errors.New("google play: can't reach Google")
 	}
@@ -246,4 +250,15 @@ func (s *Service) VerifyGooglePurchase(ctx context.Context, userID, productID, p
 		slog.Warn("google consume", "status", code, "err", err)
 	}
 	return res, nil
+}
+
+// googleTokenAudience is what the service account's assertion is addressed to. It stays
+// Google's token endpoint wherever the request is sent, or Google refuses the assertion.
+const googleTokenAudience = "https://oauth2.googleapis.com/token"
+
+func (s *Service) googleClient() *http.Client {
+	if s.Google.HTTP != nil {
+		return s.Google.HTTP
+	}
+	return s.client()
 }

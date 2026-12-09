@@ -44,8 +44,12 @@ function failure(status, message) {
   return err;
 }
 
+// The server also serves the global apps; this is the China edition (finding company), which
+// decides the pages, the payments and the edition of a new account.
+const EDITION = 'china';
+
 function headers(extra) {
-  return Object.assign({ Accept: 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}, extra);
+  return Object.assign({ Accept: 'application/json', 'X-Suki-Edition': EDITION }, token ? { Authorization: 'Bearer ' + token } : {}, extra);
 }
 
 function request(path, method, body, timeout) {

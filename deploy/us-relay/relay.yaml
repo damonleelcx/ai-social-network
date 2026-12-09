@@ -1,0 +1,139 @@
+# The US relay (cmd/usrelay) for the China copy: Google sign-in keys, Google Play purchase checks
+# and Expo push, which mainland China can't reach, and its email, which goes out through this
+# cluster's mail server (heros/mail). It holds no data and needs no database.
+#
+# Its own namespace, so it stays when the synagent namespace (the full US copy) is removed.
+# Behind the node's Traefik and cert-manager, like the app was, at RELAY_HOST.
+# deploy/us-relay/deploy.sh fills in SYN_RELAY_IMAGE and RELAY_HOST. Its secrets are plain
+# Kubernetes Secrets made on the node by deploy/us-relay/secrets.sh, and never appear here:
+#   relay       SYN_RELAY_SECRET         shared with the China copy's synagent secret
+#   relay-mail  SYN_RELAY_SMTP_PASSWORD  support@heros-agent.space's mail password, copied from
+#                                        the mail server's own secret (optional: no mail without it)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: synagent-relay
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: relay
+  namespace: synagent-relay
+  labels: { app.kubernetes.io/name: synagent-relay }
+spec:
+  # One replica: the replay cache is in memory. A second one would accept a request replayed
+  # to the other within the signature window (60 s); still signed, still allowlisted.
+  replicas: 1
+  selector: { matchLabels: { app.kubernetes.io/name: synagent-relay } }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: synagent-relay }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: relay
+          image: SYN_RELAY_IMAGE
+          # Imported into the node's containerd by deploy.sh; never pulled.
+          imagePullPolicy: Never
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - { name: SYN_RELAY_PLAY_PACKAGE, value: "space.herosagent.synagent" }
+            - { name: SYN_RELAY_MAX_SKEW, value: "60s" }
+            # Mail: the cluster's docker-mailserver, STARTTLS checked against its public name, signed in
+            # as the support address, which is also the only From.
+            - { name: SYN_RELAY_SMTP_ADDR, value: "mail.heros.svc.cluster.local:587" }
+            - { name: SYN_RELAY_SMTP_HOST, value: "mail.heros-agent.space" }
+            - { name: SYN_RELAY_SMTP_USER, value: "support@heros-agent.space" }
+          envFrom:
+            - secretRef: { name: relay }
+            - secretRef: { name: relay-mail, optional: true }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 200m, memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: relay
+  namespace: synagent-relay
+spec:
+  selector: { app.kubernetes.io/name: synagent-relay }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+# Out: DNS, HTTPS to public addresses (Google, Expo), and mail submission to heros/mail only.
+# In: whatever Traefik sends; every call but /healthz must carry the China copy's signature anyway.
+# The mail server's own NetworkPolicy has to admit this namespace too: deploy.sh adds that rule.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: relay
+  namespace: synagent-relay
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: synagent-relay } }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: heros } }
+          podSelector: { matchLabels: { app.kubernetes.io/name: mail } }
+      ports:
+        - { protocol: TCP, port: 587 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]
+      ports:
+        - { protocol: TCP, port: 443 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: rate-limit, namespace: synagent-relay }
+spec:
+  rateLimit:
+    average: 300
+    burst: 100
+    period: 1m
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: relay
+  namespace: synagent-relay
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.middlewares: synagent-relay-rate-limit@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: RELAY_HOST
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: relay, port: { number: 80 } } }
+  tls:
+    - hosts: [RELAY_HOST]
+      secretName: relay-tls

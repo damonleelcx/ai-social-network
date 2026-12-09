@@ -4,27 +4,32 @@
 // passes through unchanged.
 package i18n
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/damonleelcx/ai-social-network/internal/edition"
+)
 
 // column maps a language setting to its place in the catalog.
 var column = map[string]int{"zh": 0, "ko": 1, "ja": 2, "es": 3}
 
-// chinaEdition is set on the China copy, where Suki is for finding company: the
-// sentences in chinaText then read that way in every language (catalog_cn.go).
-var chinaEdition bool
-
-// UseChinaEdition switches the catalog to the China copy's wording.
-func UseChinaEdition() { chinaEdition = true }
-
-// T returns english in lang, with {placeholders} filled from key, value pairs.
+// T is TFor in the default edition of accounts on this server (edition.AccountDefault). Text
+// for a particular person goes through TFor with their account's edition.
 func T(lang, english string, vars ...string) string {
+	return TFor(edition.AccountDefault, lang, english, vars...)
+}
+
+// TFor returns english in lang, with {placeholders} filled from key, value pairs. In the China
+// edition, where Suki is for finding company, the sentences in chinaText read that way in
+// every language (catalog_cn.go).
+func TFor(e edition.Edition, lang, english string, vars ...string) string {
 	text := english
 	if c, ok := column[lang]; ok {
 		if row, ok := catalog[english]; ok {
 			text = row[c]
 		}
 	}
-	if chinaEdition {
+	if e == edition.China {
 		l := lang
 		if _, ok := column[l]; !ok {
 			l = "en"

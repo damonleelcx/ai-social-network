@@ -23,6 +23,7 @@ import (
 
 	"github.com/damonleelcx/ai-social-network/internal/agent"
 	"github.com/damonleelcx/ai-social-network/internal/dating"
+	"github.com/damonleelcx/ai-social-network/internal/edition"
 	"github.com/damonleelcx/ai-social-network/internal/i18n"
 	"github.com/damonleelcx/ai-social-network/internal/tts"
 )
@@ -60,7 +61,7 @@ func (s *Server) speak(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u := userOf(r)
-	text := i18n.T(s.lang(r, u.ID), speechSample)
+	text := i18n.TFor(edition.Of(r.Context(), s.Pool, u.ID), s.lang(r, u.ID), speechSample)
 	if !b.Sample {
 		conv, err := dating.ConversationID(r.Context(), s.Pool, u.ID)
 		if err != nil {
