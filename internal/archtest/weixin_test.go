@@ -58,7 +58,7 @@ func TestEveryMoodHasAFace(t *testing.T) {
 func TestEverySukiMessageHasAnAvatar(t *testing.T) {
 	r := root(t)
 	wxml := read(t, r, "weixin", "pages", "suki", "suki.wxml")
-	row := regexp.MustCompile(`(?s)<view wx:else class="suki-row">(.*?)<view class="suki-col">`).FindStringSubmatch(wxml)
+	row := regexp.MustCompile(`(?s)<view wx:else[^>]*class="suki-row[^"]*"[^>]*>(.*?)<view class="suki-col">`).FindStringSubmatch(wxml)
 	if row == nil {
 		t.Fatal("pages/suki/suki.wxml: Suki's messages no longer use the suki-row with an avatar beside the bubble")
 	}
