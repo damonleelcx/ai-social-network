@@ -43,8 +43,8 @@ func TestChinaSiteSaysNothingItShouldnt(t *testing.T) {
 			t.Errorf("China home page lacks %q", want)
 		}
 	}
-	if !strings.Contains(page, `value="ko"`) || !strings.Contains(page, `value="ja"`) {
-		t.Error("China home page should offer Korean and Japanese")
+	if !strings.Contains(page, `value="ko"`) || !strings.Contains(page, `value="ja"`) || !strings.Contains(page, `value="es"`) {
+		t.Error("China home page should offer Korean, Japanese and Spanish")
 	}
 	i18n := chinaGet(t, "/landing/cn/i18n.js")
 	for _, want := range []string{`"An assistant you talk to,": ["一位能聊天的找搭子助手，", "끝없는 목록이 아니라,"`, `"In WeChat": ["在微信里", "위챗에서", "WeChat で"]`, "18 岁", "18세", "18歳"} {
