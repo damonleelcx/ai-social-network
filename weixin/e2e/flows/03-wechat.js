@@ -7,8 +7,14 @@ module.exports = async (l) => {
   const code = await m.callWxMethod('login');
   l.check(!!(code && code.code), 'wx.login gives a code in the simulator', JSON.stringify(code));
 
-  // If this WeChat identity is new, the terms modal needs an answer, so it's mocked to yes.
-  await m.mockWxMethod('showModal', { confirm: true, cancel: false, errMsg: 'showModal:ok' });
+  // The box starts empty. Continuing must not count as agreeing.
+  l.check((await p.data()).accepted === false, 'WeChat sign-in does not agree for the user');
+  await l.tapText(p, 'button', (await p.data()).t.wechat);
+  await l.sleep(400);
+  l.check((await l.page()).path === 'pages/login/login', 'the WeChat button does nothing until the box is ticked');
+
+  await (await p.$('checkbox-group')).trigger('change', { value: ['yes'] });
+  await l.waitData(p, (d) => d.accepted, 'the agreement box to be ticked');
   const before = Number(l.sql("SELECT count(*) FROM users WHERE email LIKE 'wechat-%'"));
   await l.tapText(p, 'button', (await p.data()).t.wechat);
   const outcome = await l.waitUntil(async () => {
@@ -17,7 +23,6 @@ module.exports = async (l) => {
     const d = await c.data();
     return d.error ? { error: d.error } : null;
   }, 'WeChat sign-in to finish', 30000);
-  await m.restoreWxMethod('showModal');
   l.check(outcome.ok, 'WeChat sign-in reaches Suki', outcome.error);
   const after = Number(l.sql("SELECT count(*) FROM users WHERE email LIKE 'wechat-%'"));
   l.note(`WeChat accounts before ${before}, after ${after}`);

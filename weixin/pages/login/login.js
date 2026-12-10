@@ -2,8 +2,6 @@ const api = require('../../lib/api');
 const live = require('../../lib/live');
 const i18n = require('../../lib/i18n');
 const settings = require('../../lib/settings');
-const { confirm } = require('../../lib/format');
-
 const share = require('../../lib/share');
 
 const { t } = i18n;
@@ -36,24 +34,24 @@ const COPY = {
   setPassword: 'Set new password',
   otherEmail: 'Use a different email',
 };
-const FIRST_TIME = "The first time you sign in, you confirm you're 18 or older and agree to the {terms} and {privacy}.";
-const SIGN_UP_TERMS = "I'm 18 or older, and I agree to the {terms} and {privacy}.";
+const CONSENT = "I am 18 or older, and I have read and agree to the {terms} and {privacy}.";
 
 const wxLogin = () => new Promise((resolve, reject) => {
   wx.login({ success: (r) => resolve(r.code), fail: () => reject(new Error(t("WeChat sign-in didn't work. Please try again."))) });
 });
 
-// The links sit in a different place in each language's sentence.
+// The links sit in a different place in each language's sentence. The box that uses this
+// starts unchecked: WeChat rejects a sign-in that treats opening the page as consent.
 function legalParts(sentence) {
   return t(sentence).split(/(\{terms\}|\{privacy\})/).filter(Boolean).map((text) => {
-    if (text === '{terms}') return { text: t('terms'), page: 'terms' };
-    if (text === '{privacy}') return { text: t('privacy policy'), page: 'privacy' };
+    if (text === '{terms}') return { text: t('User Service Agreement'), page: 'terms' };
+    if (text === '{privacy}') return { text: t('Privacy Policy'), page: 'privacy' };
     return { text, page: '' };
   });
 }
 
 Page({
-  data: { t: i18n.strings(COPY), mode: 'wechat', name: '', email: '', password: '', code: '', accepted: false, busy: false, error: '', firstTime: [], signUpTerms: [], resetLead: '' },
+  data: { t: i18n.strings(COPY), mode: 'wechat', name: '', email: '', password: '', code: '', accepted: false, busy: false, error: '', consent: [], resetLead: '' },
   onLoad(q) {
     if (q.mode) this.setData({ mode: q.mode });
     else if (api.getToken()) this.enter();
@@ -63,7 +61,7 @@ Page({
     this.load();
   },
   load() {
-    this.setData({ firstTime: legalParts(FIRST_TIME), signUpTerms: legalParts(SIGN_UP_TERMS), resetLead: this.resetLead() });
+    this.setData({ consent: legalParts(CONSENT), resetLead: this.resetLead() });
   },
   resetLead() {
     return t('If {value} has an account, a 6-digit code is on its way. Enter it with your new password.', { value: this.data.email.trim() });
@@ -86,10 +84,10 @@ Page({
     if (page) wx.navigateTo({ url: '/pages/legal/legal?page=' + page });
   },
   onSwitch() {
-    this.setData({ mode: this.data.mode === 'signup' ? 'signin' : 'signup', error: '' });
+    this.setData({ mode: this.data.mode === 'signup' ? 'signin' : 'signup', error: '', accepted: false });
   },
   onMode(e) {
-    this.setData({ mode: e.currentTarget.dataset.mode, error: '' });
+    this.setData({ mode: e.currentTarget.dataset.mode, error: '', accepted: false });
   },
   async act(fn) {
     if (this.data.busy) return;
@@ -135,15 +133,13 @@ Page({
     });
   },
   onWeChat() {
+    if (!this.data.accepted) {
+      this.setData({ error: t('please accept the terms to continue') });
+      return;
+    }
     this.act(async () => {
-      // A code works once, so each try gets its own.
-      try {
-        this.after(await api.auth.wechat(await wxLogin(), false, share.pending(), i18n.current()));
-      } catch (e) {
-        if (e.raw !== 'please accept the terms to continue') throw e;
-        if (!(await confirm(t('Welcome to Suki'), t('By continuing, you confirm you are 18 or over and accept the Terms of Use and Privacy Policy.')))) return;
-        this.after(await api.auth.wechat(await wxLogin(), true, share.pending(), i18n.current()));
-      }
+      // A code works once, so each try gets its own. The box above is the only way to agree.
+      this.after(await api.auth.wechat(await wxLogin(), true, share.pending(), i18n.current()));
     });
   },
   onResend() {

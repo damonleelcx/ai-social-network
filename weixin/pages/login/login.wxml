@@ -8,9 +8,12 @@
   </view>
 
   <block wx:if="{{mode === 'wechat'}}">
+    <view class="terms">
+      <checkbox-group bindchange="onTerms"><checkbox value="yes" checked="{{accepted}}" color="#ff5c8a" /></checkbox-group>
+      <view class="grow"><text wx:for="{{consent}}" wx:key="index" class="{{item.page ? 'under' : ''}}" data-page="{{item.page}}" bindtap="onLegal">{{item.text}}</text></view>
+    </view>
     <view wx:if="{{error}}" class="error"><text>{{error}}</text></view>
-    <button class="primary" loading="{{busy}}" bindtap="onWeChat">{{t.wechat}}</button>
-    <view class="link terms-line"><text wx:for="{{firstTime}}" wx:key="index" class="{{item.page ? 'under' : ''}}" data-page="{{item.page}}" bindtap="onLegal">{{item.text}}</text></view>
+    <button class="primary" loading="{{busy}}" disabled="{{!accepted}}" bindtap="onWeChat">{{t.wechat}}</button>
     <view class="link" data-mode="signin" bindtap="onMode">{{t.useEmail}}</view>
   </block>
 
@@ -19,8 +22,8 @@
     <input class="input" placeholder="{{t.email}}" type="text" value="{{email}}" data-f="email" bindinput="onInput" />
     <input class="input" placeholder="{{mode === 'signup' ? t.newAccountPassword : t.password}}" password="{{true}}" value="{{password}}" data-f="password" bindinput="onInput" />
     <view wx:if="{{mode === 'signup'}}" class="terms">
-      <checkbox-group bindchange="onTerms"><checkbox value="yes" /></checkbox-group>
-      <view class="grow"><text wx:for="{{signUpTerms}}" wx:key="index" class="{{item.page ? 'under' : ''}}" data-page="{{item.page}}" bindtap="onLegal">{{item.text}}</text></view>
+      <checkbox-group bindchange="onTerms"><checkbox value="yes" checked="{{accepted}}" color="#ff5c8a" /></checkbox-group>
+      <view class="grow"><text wx:for="{{consent}}" wx:key="index" class="{{item.page ? 'under' : ''}}" data-page="{{item.page}}" bindtap="onLegal">{{item.text}}</text></view>
     </view>
     <view wx:if="{{error}}" class="error"><text>{{error}}</text></view>
     <button class="primary" loading="{{busy}}" bindtap="onSubmit">{{mode === 'signup' ? t.signUp : t.signIn}}</button>
