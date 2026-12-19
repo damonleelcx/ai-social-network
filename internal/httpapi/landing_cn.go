@@ -43,7 +43,7 @@ var cnText = []cnChange{
 		"Suki에게 하고 싶은 일을 말해 주세요. 같은 도시에서 영화, 식사, 여행, 운동, 공부를 함께할 친구를 찾아 줘요.",
 		"Suki にやりたいことを話してください。同じ街で、映画、食事、旅行、運動、勉強を一緒にする仲間を見つけてくれます。", "Cuéntale a Suki qué te gustaría hacer. Busca compañía en tu ciudad para una película, una comida, un viaje, ejercicio o estudiar."},
 	{"Download the app", "Open in WeChat", "在微信中打开", "위챗에서 열기", "WeChat で開く", "Abrir en WeChat"},
-	{"In your browser, or by direct download.", "In your browser, or in WeChat.", "在浏览器中，或在微信里。", "브라우저 또는 위챗에서.", "ブラウザか、WeChat で。", "En el navegador, o en WeChat."},
+	{"In your browser, on Google Play, or in WeChat.", "In your browser, or in WeChat.", "在浏览器中，或在微信里。", "브라우저 또는 위챗에서.", "ブラウザか、WeChat で。", "En el navegador, o en WeChat."},
 	{"Playful · Curious · Your AI winggirl", "Playful · Curious · Your AI company-finder",
 		"爱玩 · 好奇 · 你的找搭子助手", "장난기 · 호기심 · 함께할 친구를 찾아 주는 AI", "おちゃめ · 好奇心旺盛 · 仲間探しの AI", "Juguetona · Curiosa · Tu asistente para encontrar compañía"},
 	{`"Tell me about you, and I'll introduce you to people worth meeting."`, `"Tell me what you'd like to do, and I'll find you good company."`,
@@ -112,6 +112,7 @@ const cnDownload = `<section class="solid" id="download" aria-labelledby="downlo
         <article class="download download-web">
           <h3>In WeChat</h3>
           <p>Search for HelloSuki in WeChat, or open the mini program from a friend's share.</p>
+          <a class="btn btn-heart" href="https://mp.weixin.qq.com/mp/waerrpage?appid=wx7ae96f4417e63425&amp;type=upgrade&amp;upgradetype=3#wechat_redirect">Open in WeChat <i data-sprite="heart" class="spr"></i></a>
         </article>
         <article class="download">
           <h3>In your browser</h3>
