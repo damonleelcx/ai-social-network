@@ -16,8 +16,9 @@ module.exports = async (l) => {
     const d = await l.waitData(p, (x) => x.t.wechat.includes(SIGN_IN[lang]) && x.t.useEmail.includes(EMAIL[lang]), `login in ${lang}`, 4000).catch((e) => ({ err: e.message }));
     l.check(!d.err, `login page words change to ${lang}`, d.err);
     await l.shot(`login-${lang}`);
-    const raw = JSON.stringify((await p.data()).firstTime);
+    const raw = JSON.stringify((await p.data()).consent);
     l.check(!/\{terms\}|\{privacy\}/.test(raw), `terms line has no raw placeholder in ${lang}`, raw);
+    l.check((await p.data()).accepted === false, `the agreement box stays unchecked in ${lang}`);
   }
   await m.restoreWxMethod('showActionSheet');
 };
