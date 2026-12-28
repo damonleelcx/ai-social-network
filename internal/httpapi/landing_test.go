@@ -22,7 +22,7 @@ func TestLandingSaysWhatIsTrue(t *testing.T) {
 		t.Fatalf("home: %d %q", w.Code, w.Header().Get("Content-Type"))
 	}
 	page := w.Body.String()
-	for _, want := range []string{"isn't in the App Store", "adults 18 and over", "Suki is an AI", "/legal/privacy", "/legal/terms", "/legal/delete-account", "download/Suki.apk", "download/Suki-unsigned.ipa", "not signed"} {
+	for _, want := range []string{"Suki is on Google Play", "adults 18 and over", "Suki is an AI", "/legal/privacy", "/legal/terms", "/legal/delete-account", "play.google.com/store/apps/details?id=space.herosagent.synagent", "wx7ae96f4417e63425", "download/Suki-unsigned.ipa", "not signed"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("home page lost %q", want)
 		}

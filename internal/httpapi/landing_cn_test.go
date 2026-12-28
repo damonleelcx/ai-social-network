@@ -47,7 +47,7 @@ func TestChinaSiteSaysNothingItShouldnt(t *testing.T) {
 		t.Error("China home page should offer Korean, Japanese and Spanish")
 	}
 	i18n := chinaGet(t, "/landing/cn/i18n.js")
-	for _, want := range []string{`"An assistant you talk to,": ["一位能聊天的找搭子助手，", "끝없는 목록이 아니라,"`, `"In WeChat": ["在微信里", "위챗에서", "WeChat で"]`, "18 岁", "18세", "18歳"} {
+	for _, want := range []string{`"An assistant you talk to,": ["一位能聊天的找搭子助手，", "끝없는 목록이 아니라,"`, `"In WeChat": ["在微信里", "위챗에서", "WeChat で", "En WeChat"]`, "18 岁", "18세", "18歳"} {
 		if !strings.Contains(i18n, want) {
 			t.Errorf("China translations lack %q", want)
 		}
@@ -55,13 +55,13 @@ func TestChinaSiteSaysNothingItShouldnt(t *testing.T) {
 	// The US site is untouched.
 	rec := httptest.NewRecorder()
 	(&Server{}).Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
-	if !strings.Contains(rec.Body.String(), "Suki.apk") {
+	if !strings.Contains(rec.Body.String(), "play.google.com/store/apps/details?id=space.herosagent.synagent") {
 		t.Error("the US home page changed")
 	}
 	// And the China copy gives the global apps and browsers the global site.
 	rec = httptest.NewRecorder()
 	(&Server{Region: "cn"}).Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
-	if !strings.Contains(rec.Body.String(), "Suki.apk") {
+	if !strings.Contains(rec.Body.String(), "play.google.com/store/apps/details?id=space.herosagent.synagent") {
 		t.Error("the China copy's home page for global visitors isn't the global one")
 	}
 }
